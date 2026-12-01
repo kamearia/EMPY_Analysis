@@ -4,7 +4,7 @@
 #
 # 使い方:  python cln_server.py   (stdio)
 # CLN の場所は環境変数 CLN_DIR で指定する (CLN.ipynb のあるフォルダ)。
-# 未指定なら、このファイルの親フォルダにある CLN フォルダ (../CLN) を使う。
+# 未指定なら、このファイルの親フォルダ (CLN フォルダそのもの) を使う。
 import json
 import os
 
@@ -15,7 +15,7 @@ from mcp.server.fastmcp import FastMCP
 CLN_DIR = os.environ.get(
     "CLN_DIR",
     os.path.normpath(
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "CLN")
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     ),
 )
 ANALYTIC_DIR = os.path.join(CLN_DIR, "Analytic")

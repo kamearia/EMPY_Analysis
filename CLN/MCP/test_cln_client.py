@@ -9,7 +9,7 @@ from mcp.client.stdio import stdio_client
 
 async def main() -> None:
     env = dict(os.environ)
-    # CLN の場所はサーバ側の既定 (../CLN) が使われる。
+    # CLN の場所はサーバ側の既定 (親フォルダ = CLN フォルダ) が使われる。
     # 変えたいときは環境変数 CLN_DIR をここで指定する。
     params = StdioServerParameters(
         command=sys.executable, args=["cln_server.py"], env=env
