@@ -373,5 +373,5 @@ FodyWeavers.xsd
 bin/Release_*
 *.pdf
 
-my_env/
+env2604/
 
