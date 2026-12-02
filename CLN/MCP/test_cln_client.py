@@ -1,6 +1,5 @@
 # cln_server.py を起動してツールを呼ぶテスト用クライアント
-# 従来の run_cln_cylinder に加えて、解析ラダー・インピーダンス・
-# 展開点つき・FEM の各ツールを一通り呼ぶ。
+# 解析ラダー・インピーダンス・展開点つき・FEM の各ツールを一通り呼ぶ。
 import asyncio
 import os
 import sys
@@ -9,7 +8,8 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 CALLS = [
-    ("run_cln_cylinder", {}),
+    ("run_cln_ladder", {"shape": "cylinder", "mode": "E"}),
+    ("run_cln_ladder", {"shape": "cylinder", "mode": "H"}),
     ("run_cln_ladder", {"shape": "plane", "mode": "E"}),
     ("run_cln_ladder", {"shape": "sphere", "n": 1}),
     ("cln_impedance", {"shape": "cylinder", "mode": "E",

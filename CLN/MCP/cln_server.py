@@ -4,7 +4,6 @@
 # (CLN_A_Phi / CLN_T_Omega) の機能をツールとして公開する。
 #
 # ツール一覧:
-#   run_cln_cylinder          円柱 E/H 両モードのラダー (従来互換)
 #   run_cln_ladder            解析ラダー (形状・モード・n・段数を指定)
 #   cln_impedance             解析の厳密 Z とラダー Z の周波数比較
 #   cln_eigenfunctions        固有関数 E / H の数式 (段ごと)
@@ -267,16 +266,6 @@ def _title(shape, mode, n):
 # ----------------------------------------------------------------------
 # 解析ツール
 # ----------------------------------------------------------------------
-@mcp.tool()
-def run_cln_cylinder() -> str:
-    """円柱導体の CLN ラダーを E モードと H モードで計算します (8段, a=0.01, sigma=1e6, mu=mu0)。"""
-    lines = []
-    for mode in ("E", "H"):
-        obj, R, L, E, H, Z = _build_ana("cylinder", mode, 1, 8)
-        lines.append(f"[{mode} mode] " + _fmt_ladder(R, L, obj).replace("\n", "\n[" + mode + " mode] "))
-    return "\n".join(lines)
-
-
 @mcp.tool()
 def run_cln_ladder(shape: str = "cylinder", mode: str = "E", n: int = 1,
                    nmax: int = 8) -> str:
