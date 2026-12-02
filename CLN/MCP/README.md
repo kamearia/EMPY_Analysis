@@ -14,7 +14,6 @@ CLN（Cauer Ladder Network）のノートブックを MCP の道具（ツール�
 
 | ツール | 内容 |
 |---|---|
-| `run_cln_cylinder` | 円柱のラダーを E / H 両モードで（従来互換、8段） |
 | `run_cln_ladder` | 解析ラダー。形状 plane / cylinder / cylinder_hn / sphere、モード、次数 n、段数を指定 |
 | `cln_impedance` | 解析の厳密 Z とラダー Z を周波数ごとに比較 |
 | `cln_eigenfunctions` | 固有関数 E / H の数式を段ごとに返す |
