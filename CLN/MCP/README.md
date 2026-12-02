@@ -45,10 +45,33 @@ python test_cln_client.py
 
 サーバ単体では `python cln_server.py`（stdio で待ち受ける）。
 
+JupyterLab のターミナルから動かすときは、使う Python 環境の
+python.exe を直接指定するのが確実（PowerShell では venv の
+activate が効かないことがある）。例（env2604 の場合）:
+
+```
+C:\EMPY\EMPY_Analysis\env2604\Scripts\python.exe test_cln_client.py
+```
+
+JupyterLab のノートブックのセルから呼ぶときは、別プロセスで実行する
+（セル内では asyncio がそのまま動かないため）。出力は capture_output で
+受け取ること（子プロセスの出力はセルには直接出ない）。文字コードは
+cp932 で受けないと日本語が文字化けする。
+
+```python
+import sys, subprocess
+r = subprocess.run([sys.executable, "test_cln_client.py"],
+                   cwd=r"C:\EMPY\EMPY_Analysis\CLN\MCP",
+                   capture_output=True, text=True,
+                   encoding="cp932", errors="replace")
+print(r.stdout)
+```
+
 ## CLN の場所
 
 サーバは CLN のノートブックの場所を環境変数 `CLN_DIR` で受け取る
 （`CLN.ipynb` のあるフォルダ）。未指定のときの既定は、このファイルの
 親フォルダ（CLN フォルダそのもの）。
 
-初回呼び出し時はノートブックの読み込みに十数秒かかる。
+解析側のノートブックはサーバ起動時に読み込む（数秒）。FEM 側は
+初回のツール呼び出し時に読み込む。
