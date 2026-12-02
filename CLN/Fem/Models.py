@@ -17,7 +17,7 @@ class Meshed_Model():
     def __init__(self, **kwargs):
         default_values = {"a": 0.01,
                           "b": 0.1,
-                          "h": 0.05,
+                          "h": 0.02,
                           "sigma": 1.e6,
                           "jomega": True,
                           "SI": False,
@@ -55,7 +55,7 @@ class Cylinder_Model(Meshed_Model):
         conductor.faces.Max(Z).name="out"
         conductor.faces.Min(Z).name="in"
         conductor.mat("sig")
-        conductor.maxh=a/10
+        #conductor.maxh=a/10
         crosssection = conductor.faces.Max(Z).mass
 
         model=conductor
@@ -128,7 +128,7 @@ class Sphere_Model(Meshed_Model):
         ball = Sphere((0, 0, 0), a)
         ball.faces.name = "conductorBND"
         ball.mat("sig")
-        ball.maxh = a/10
+        #ball.maxh = a/10
 
         model = ball
         geo = OCCGeometry(model)
