@@ -103,10 +103,9 @@ def _ana_ns():
     global _ANA_NS
     if _ANA_NS is not None:
         return _ANA_NS
-    import IPython.display as ipd
-
-    ipd.display = lambda *objs: None  # サーバー内では表示は捨てる
-    ns = {"__name__": "__main__"}
+    print("[cln_server] 解析ノートブックを読み込み中...", file=sys.stderr,
+          flush=True)
+    ns = {"__name__": "__main__", "display": lambda *objs: None}
     cwd = os.getcwd()
     try:
         os.chdir(ANALYTIC_DIR)  # ノートブック側の相対探索に合わせる
@@ -123,6 +122,8 @@ def _ana_ns():
     finally:
         os.chdir(cwd)
     _ANA_NS = ns
+    print("[cln_server] 解析ノートブックの読み込み完了", file=sys.stderr,
+          flush=True)
     return ns
 
 
@@ -149,10 +150,9 @@ def _fem_models():
 def _fem_cls(form):
     if form in _FEM_CLS:
         return _FEM_CLS[form]
-    import IPython.display as ipd
-
-    ipd.display = lambda *objs: None
-    ns = {"__name__": "__main__"}
+    print(f"[cln_server] FEM ノートブック ({form}) を読み込み中...",
+          file=sys.stderr, flush=True)
+    ns = {"__name__": "__main__", "display": lambda *objs: None}
     cwd = os.getcwd()
     try:
         os.chdir(FEM_DIR)
@@ -503,4 +503,5 @@ def run_cln_fem(formulation: str = "A_Phi", shape: str = "cylinder",
 
 
 if __name__ == "__main__":
+    _ana_ns()  # 解析側は起動時に読み込む (ハンドラ内での初回読み込みを避ける)
     mcp.run()
