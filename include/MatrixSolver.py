@@ -91,11 +91,11 @@ class MatrixSolver:
     @classmethod
     def iccg_solve(cls,fes, gf, A, Bvec,  **kwargs):
         import time
-        print("enter iccg_solve")
+
         default_values = {"tol": 1.E-10, "accel_factor":1.1, "max_iter":1000, "complex":False, 
                           "divfac":10., "diviter":10,
                           "logplot":False, 
-                          "logout":False,
+                          "logout":False, "iccgprint":False,
                           "cpp_solver":"EMPY",
                           "scaling":True}
         default_values.update(kwargs)
@@ -107,8 +107,10 @@ class MatrixSolver:
         diviter=default_values["diviter"]
         logplot=default_values["logplot"]
         logout=default_values["logout"]
+        iccgprint=default_values["iccgprint"]
         cpp_solver=default_values["cpp_solver"]
         scaling=default_values["scaling"]
+        if iccgprint: print("enter iccg_solve")
     
         asci = sp.csr_matrix (A.mat.CSR())
         #    A=None
@@ -124,7 +126,7 @@ class MatrixSolver:
         vals = np.ravel(vals)
         dim=fcut.size
         size= (len(rows)-dim)/2-dim
-        print('Dof=',dim, '   Nonzeros=', len(rows))
+        if iccgprint: print('Dof=',dim, '   Nonzeros=', len(rows))
         if dim ==0: return gf
 
         #if platform.system() == 'Windows':
@@ -154,11 +156,11 @@ class MatrixSolver:
             elapsed_time = end_time - start_time
             
             shift=solver.GetShiftParameter()
-            print("shift parameter=", shift)
+            if iccgprint: print("shift parameter=", shift)
             log1 = solver.GetResidualLog()
             #print(log1)
             its=solver.GetMinimumResidual()
-            if len(log1) !=0: print("minimum residual=", min(log1), " at iteraions: ", its)
+            if iccgprint and len(log1) !=0: print("minimum residual=", min(log1), " at iteraions: ", its)
 
             #print("log1  ",log1)
         else:
@@ -181,7 +183,7 @@ class MatrixSolver:
             cols=my_list_read[3]
             vals=my_list_read[4]
             fcut=my_list_read[5]
-            print("dim=", dim, "lenrows=", lenrows, "rows=", rows);
+            if iccgprint: print("dim=", dim, "lenrows=", lenrows, "rows=", rows);
             if ccomplex==True: 
                 mat = SparseSolvPy.SparseMatC(len(rows), rows, cols, vals)
             else:
@@ -214,7 +216,7 @@ class MatrixSolver:
     
         result = Acut.dot(ucut) - fcut 
         #norm = np.linalg.norm(result)/np.linalg.norm(fcut)
-        print("ICCG calculation time (sec):", elapsed_time)
+        if iccgprint: print("ICCG calculation time (sec):", elapsed_time)
         #power=np.dot(fcut, ucut)
         #print("power= ", power)
     
