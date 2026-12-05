@@ -371,7 +371,7 @@ FodyWeavers.xsd
 *.vol
 .ipynb_checkpoints/
 bin/Release_*
-*.pdf
+
 
 env2604/
 
