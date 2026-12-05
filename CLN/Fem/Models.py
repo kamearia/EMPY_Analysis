@@ -41,7 +41,7 @@ class Meshed_Model():
         self.jomega = False
 
     # --- 立体断面図 (切断面より片側の要素だけを残して描く) ---
-    def plot_clip3d(self, axis=2, value=None, title='', elev=22, azim=-58):
+    def plot_clip3d(self, axis=2, value=None, title='', elev=22, azim=-58, ax=None):
         if not hasattr(self, 'mesh'):
             self.Mesh()
         import numpy as np
@@ -90,8 +90,10 @@ class Meshed_Model():
             cols = np.array(rgb)[None, :] * inten[:, None]
             return np.hstack([cols, np.full((len(faces), 1), alpha)])
 
-        fig = plt.figure(figsize=(4.9, 4.2))
-        ax = fig.add_subplot(111, projection='3d')
+        own_fig = ax is None
+        if own_fig:
+            fig = plt.figure(figsize=(4.9, 4.2))
+            ax = fig.add_subplot(111, projection='3d')
         if surf:
             ax.add_collection3d(Poly3DCollection(
                 [pts[list(f)] for f in surf],
@@ -107,10 +109,14 @@ class Meshed_Model():
         ax.set_box_aspect(tuple(hi - lo))
         ax.view_init(elev=elev, azim=azim)
         ax.set_xlabel('x'); ax.set_ylabel('y'); ax.set_zlabel('z')
-        ax.set_title(title)
-        fig.tight_layout()
-        plt.show()
-        return fig
+        if title:
+            ax.set_title(title)
+        if own_fig:
+            fig.tight_layout()
+            plt.show()
+            return fig
+        ax.tick_params(labelsize=6)
+        return ax
 
 
 # --- 円柱モデル (導体のみ, 境界面 conductorBND / in / out) ---
