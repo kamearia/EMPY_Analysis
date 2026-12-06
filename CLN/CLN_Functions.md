@@ -90,6 +90,7 @@ A 法・T 法の静場ソルバ `solveCurlCurl_A` / `solveCurlCurl_T` は
 | `_T_series_ampere(J, Hs)` | Ampere ステップ（curl T = J）を級数で解く（サブクラスが実装）。Hn・球は A 法と同型の2階方程式を `_series_ode_solve` で解く |
 | `_series_ode_solve(rhs, p, q, bc_eqs)` | $y'' + (p/x) y' + (q/x^2) y = \mathrm{rhs}$ の単項式 ansatz 共通カーネル |
 | `_series_integrate(expr, x)` / `_series_integrate_r(expr, x)` | 単項式ごとの積分 ∫expr dx / (1/x)∫x·expr dx |
+| `_vintegrate_mono(integrand, wpower)` | $\int_0^a \mathrm{integrand} \cdot x^{\mathrm{wpower}} dx$ を単項式ごとに計算する（解析クラスの `Vintegrate` が使う。単項式の和でない場合は None を返し、`sp.integrate` に落とす） |
 | `_mono_terms(expr, x)` | 式を x の単項式の (係数, 指数) リストに分解する
 
 ### 表示・プロット
