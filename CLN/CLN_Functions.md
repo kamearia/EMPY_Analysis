@@ -51,9 +51,11 @@ cln.displayZ(Z)                      # Z_CLN(s) を連分数形で表示
 ## 基底クラス CLN（CLN.ipynb）
 
 サブクラスが形状ごとの静場ソルバ
-（`solveAmpere`, `solveFaraday`, `solveCurlCurl_A`, `solveCurlCurl_T`）と
+（`solveAmpere`, `solveFaraday`, `solveCurlCurl_T`）と
 エネルギー内積（`Vintegrate`, `We`, `Wh`）を実装し、
 基底クラスがそれらを使ってラダーを組み立てる。
+A 法の静場ソルバ `solveCurlCurl_A` は基底クラスに共通化されており、
+サブクラスは方程式の係数・境界条件・H の構成だけを与える（後述）。
 
 ### 構築
 
@@ -66,6 +68,21 @@ cln.displayZ(Z)                      # Z_CLN(s) を連分数形で表示
 | `calc_exact_Z(omega)` | 厳密解 Z の数値評価（記号式を lambdify） |
 | `get_exact_Z_symbolic()` | 厳密解 Z の記号式（サブクラスが実装） |
 | `displayParameters()` | パラメータ表示 |
+
+### A 法の静場ソルバ
+
+静的方程式 $A_z'' + (p/x) A_z' + (q/x^2) A_z = -\mu J$ の解法は
+コンストラクタ引数 `solver` で切り替える（全解析クラス共通）。
+
+| メソッド | 機能 |
+|---|---|
+| `solveCurlCurl_A(J, Es, Hs=0)` | `self.solver` で下の2つを振り分ける入口 |
+| `solveCurlCurl_Series_A(J, Es, Hs=0)` | 単項式級数（未定係数法）による解法。`solver='series'`（既定）。J = c x^m に対する特解 d x^(m+2) と同次解の正則解の和で解く。失敗時は dsolve 版へフォールバック |
+| `solveCurlCurl_Dsolve_A(J, Es, Hs=0)` | dsolve による解法。`solver='dsolve'`。基底クラス版は Ampere＋Faraday の2段構え。CLN_Cylinder_Hn / CLN_Sphere は2階方程式を直接 dsolve する版に差し替え |
+| `_A_series_params()` | 方程式の (p, q) を返す（サブクラスが実装）。平板 (0,0)、円柱 E (1,0) / H (1,−1)、円柱 Hn (1,−n²)、球 (2,−n(n+1)) |
+| `_A_series_bc(Az, Es, Hs)` | 未定係数を決める境界条件のリスト（サブクラスが実装） |
+| `_A_series_H(Az)` | Az から H を構成する（サブクラスが実装） |
+| `_mono_terms(expr, x)` | 式を x の単項式の (係数, 指数) リストに分解する
 
 ### 表示・プロット
 
@@ -104,7 +121,7 @@ cln.displayZ(Z)                      # Z_CLN(s) を連分数形で表示
 - 横磁界（断面内の一様磁界）に対するモード。`CLN_Cylinder_Hn('H', n_theta)`。
 - 角度依存は E_z = e(r)cos(nθ), H_r = Hr(r)sin(nθ), H_θ = Hθ(r)cos(nθ)。
   H の各段は `(Hr, Hθ, 0)` の配列で保持される。
-- 静場ソルバは `solver='ansatz'`（単項式 ansatz、既定）または `'dsolve'`。
+- 静場ソルバは全解析クラス共通で `solver='series'`（単項式級数、既定）または `'dsolve'`。
 - 厳密解は Z = (k/σ)I_n(ka)/I_n'(ka)。
 
 ### CLN_Sphere（球）
