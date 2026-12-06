@@ -51,11 +51,12 @@ cln.displayZ(Z)                      # Z_CLN(s) を連分数形で表示
 ## 基底クラス CLN（CLN.ipynb）
 
 サブクラスが形状ごとの静場ソルバ
-（`solveAmpere`, `solveFaraday`, `solveCurlCurl_T`）と
+（`solveAmpere`, `solveFaraday`）と
 エネルギー内積（`Vintegrate`, `We`, `Wh`）を実装し、
 基底クラスがそれらを使ってラダーを組み立てる。
-A 法の静場ソルバ `solveCurlCurl_A` は基底クラスに共通化されており、
-サブクラスは方程式の係数・境界条件・H の構成だけを与える（後述）。
+A 法・T 法の静場ソルバ `solveCurlCurl_A` / `solveCurlCurl_T` は
+基底クラスに共通化されており、サブクラスは方程式の係数・境界条件・
+場の構成だけを与える（後述）。
 
 ### 構築
 
@@ -69,19 +70,26 @@ A 法の静場ソルバ `solveCurlCurl_A` は基底クラスに共通化され�
 | `get_exact_Z_symbolic()` | 厳密解 Z の記号式（サブクラスが実装） |
 | `displayParameters()` | パラメータ表示 |
 
-### A 法の静場ソルバ
+### 静場ソルバ（A 法・T 法）
 
-静的方程式 $A_z'' + (p/x) A_z' + (q/x^2) A_z = -\mu J$ の解法は
-コンストラクタ引数 `solver` で切り替える（全解析クラス共通）。
+静的ステップの解法はコンストラクタ引数 `solver` で切り替える
+（全解析クラス共通、A 法・T 法とも）。
 
 | メソッド | 機能 |
 |---|---|
-| `solveCurlCurl_A(J, Es, Hs=0)` | `self.solver` で下の2つを振り分ける入口 |
-| `solveCurlCurl_Series_A(J, Es, Hs=0)` | 単項式級数（未定係数法）による解法。`solver='series'`（既定）。J = c x^m に対する特解 d x^(m+2) と同次解の正則解の和で解く。失敗時は dsolve 版へフォールバック |
+| `solveCurlCurl_A(J, Es, Hs=0)` | A 法。`self.solver` で下の2つを振り分ける入口 |
+| `solveCurlCurl_Series_A(J, Es, Hs=0)` | 単項式級数（未定係数法）による解法。`solver='series'`（既定）。静的方程式 $A_z'' + (p/x) A_z' + (q/x^2) A_z = -\mu J$ を特解 d x^(m+2) と同次解の正則解の和で解く。失敗時は dsolve 版へフォールバック |
 | `solveCurlCurl_Dsolve_A(J, Es, Hs=0)` | dsolve による解法。`solver='dsolve'`。基底クラス版は Ampere＋Faraday の2段構え。CLN_Cylinder_Hn / CLN_Sphere は2階方程式を直接 dsolve する版に差し替え |
 | `_A_series_params()` | 方程式の (p, q) を返す（サブクラスが実装）。平板 (0,0)、円柱 E (1,0) / H (1,−1)、円柱 Hn (1,−n²)、球 (2,−n(n+1)) |
 | `_A_series_bc(Az, Es, Hs)` | 未定係数を決める境界条件のリスト（サブクラスが実装） |
 | `_A_series_H(Az)` | Az から H を構成する（サブクラスが実装） |
+| `solveCurlCurl_T(B, Es, Hs=0)` | T 法。`self.solver` で下の2つを振り分ける入口 |
+| `solveCurlCurl_Series_T(B, Es, Hs=0)` | 単項式級数による解法。`solver='series'`（既定）。Faraday＋Ampere の2ステップを級数で解く。失敗時は dsolve 版へフォールバック |
+| `solveCurlCurl_Dsolve_T(B, Es, Hs=0)` | dsolve による解法。`solver='dsolve'`。Faraday＋Ampere の2段構え（従来の実装） |
+| `_T_series_faraday(B, Es)` | Faraday ステップ（curl E = −B）を級数で解く（サブクラスが実装） |
+| `_T_series_ampere(J, Hs)` | Ampere ステップ（curl T = J）を級数で解く（サブクラスが実装）。Hn・球は A 法と同型の2階方程式を `_series_ode_solve` で解く |
+| `_series_ode_solve(rhs, p, q, bc_eqs)` | $y'' + (p/x) y' + (q/x^2) y = \mathrm{rhs}$ の単項式 ansatz 共通カーネル |
+| `_series_integrate(expr, x)` / `_series_integrate_r(expr, x)` | 単項式ごとの積分 ∫expr dx / (1/x)∫x·expr dx |
 | `_mono_terms(expr, x)` | 式を x の単項式の (係数, 指数) リストに分解する
 
 ### 表示・プロット
