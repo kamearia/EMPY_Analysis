@@ -1391,7 +1391,7 @@ function femDrawZ(R,L,params,nmax){
   const cv=$('femZCanvas'), ctx=setupCanvas(cv);
   const x0=64,y0=18,w=cv.width-90,h=cv.height-56;
   const f0=1/(Math.PI*params.mu*params.sigma*params.a*params.a);
-  let lx0=Math.log10(f0)-3, lx1=Math.log10(f0)+3;
+  let lx0=Math.log10(f0)-3, lx1=Math.log10(f0)+4;
   const pts=[];
   for(let i=0;i<=240;i++){ const f=Math.pow(10,lx0+(lx1-lx0)*i/240), s={re:0,im:2*Math.PI*f};
     const zl=zLadder(s,R,L,'E'), ze=zExact(s,'cylE',0,params);
