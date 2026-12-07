@@ -217,3 +217,82 @@ def main():
 
 if __name__ == "__main__":
     main()
+    s0_demo()
+
+
+# ---------------- s0 展開（Type 2） ----------------
+def fem_s0_ladder(nr, a, sigma, mu, s0, ncoef=12):
+    """モーメント場から Z(s) の Taylor 係数を求め、Cauer 展開で Type 2 梯子を得る。
+
+    u_0: (∇²-γ²)u_0=0, u_0(a)=1
+    u_k: (∇²-γ²)u_k=μσ u_{k-1}, u_k(a)=0   (γ²=s0 μσ)
+    u_k'(a) は積分恒等式 u_k'(a)=[γ²∫u_k+μσ∫u_{k-1}]/(2πa) で求める。
+    Z(s)=sμ/u'(a) の Taylor 係数 F_k から Cauer 展開:
+    Z(w)=R0+1/(1/(wL1)+1/(R2+...)), w=s-s0。
+    """
+    nodes, tris = fem_mesh(nr)
+    K, M = fem_assemble(nodes, tris)
+    N = len(nodes)
+    r = np.hypot(nodes[:, 0], nodes[:, 1])
+    free = np.where(r < 0.999999)[0]
+    bnd = np.where(r >= 0.999999)[0]
+    Hm = (K + s0 * mu * sigma * a * a * M).tocsc()
+    Hff = Hm[free][:, free]
+    U = []
+    u0 = np.zeros(N); u0[bnd] = 1.0
+    u0[free] = spla.spsolve(Hff, -(Hm[free][:, bnd] @ u0[bnd]))
+    U.append(u0)
+    for k in range(1, ncoef):
+        uk = np.zeros(N)
+        uk[free] = spla.spsolve(Hff, -(mu * sigma * a * a * (M @ U[-1]))[free])
+        U.append(uk)
+    ones = np.ones(N)
+    integ = [float(ones @ (M @ u)) * a * a for u in U]
+    up = np.array([(s0 * mu * sigma * integ[k]
+                    + (mu * sigma * integ[k - 1] if k > 0 else 0.0)) / (2 * np.pi * a)
+                   for k in range(ncoef)])
+    inv = np.zeros(ncoef); inv[0] = 1 / up[0]
+    for k in range(1, ncoef):
+        inv[k] = -sum(up[j] * inv[k - j] for j in range(1, k + 1)) / up[0]
+    F = np.array([mu * (s0 * inv[k] + (inv[k - 1] if k > 0 else 0.0)) for k in range(ncoef)])
+    R, L = {}, {}
+    c = F.copy(); stage = 0
+    while len(c) >= 2 and stage <= 10:
+        R[stage] = c[0]
+        G = c[1:]; L1 = G[0]; L[stage + 1] = L1
+        denom = -G[1:]; num = G * L1
+        Z2 = np.zeros(len(denom))
+        for k in range(len(denom)):
+            Z2[k] = (num[k] - sum(denom[j] * Z2[k - j] for j in range(1, k + 1))) / denom[0]
+        c = Z2; stage += 2
+    return U, F, R, L
+
+
+def z_s0_ladder(s, s0, R, L):
+    elems = []
+    for k in sorted(set(R) | set(L)):
+        if k in R:
+            elems.append(("R", R[k] + 0j))
+        if k in L:
+            elems.append(("L", (s - s0) * L[k]))
+    t = elems[-1][1]
+    for typ, v in reversed(elems[:-1]):
+        t = v + t if typ == "R" else 1 / (1 / v + 1 / t)
+    return t
+
+
+def s0_demo():
+    f0 = 1.0e5
+    s0 = 2 * np.pi * f0
+    print(f"\n=== s0 展開（Type 2、f0={f0:.0e} Hz） ===")
+    for nr in NR_LIST:
+        U, F, R, L = fem_s0_ladder(nr, a, sigma, mu, s0)
+        ze0 = z_exact_cylE(s0 + 0j, a, sigma, mu).real
+        print(f"a/{nr}: Z(s0) FEM={F[0]:.6e} 厳密解={ze0:.6e} 誤差={abs(F[0]-ze0)/ze0*100:.3f}%")
+        print("  R:", " ".join(f"{R[k]:.4e}" for k in sorted(R)))
+        print("  L:", " ".join(f"{L[k]:.4e}" for k in sorted(L)))
+        for f in (1e4, 3e4, 1e5, 3e5, 1e6):
+            s = 2j * np.pi * f
+            zl = z_s0_ladder(s, s0, R, L)
+            ze = z_exact_cylE(s, a, sigma, mu)
+            print(f"    f={f:.0e} Z相対誤差={abs(zl-ze)/abs(ze)*100:.3f}%")
