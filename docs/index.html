@@ -27,6 +27,8 @@
   .card h2 .sub{font-size:12px;color:var(--mut);font-weight:400;margin-left:8px}
   canvas{width:100%;height:auto;display:block}
   table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+  #femTable{table-layout:fixed;font-size:12px}
+  #femTable th,#femTable td{padding:4px 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   th,td{border-bottom:1px solid #eef1f6;padding:4px 6px;text-align:right}
   th{color:var(--mut);font-weight:600;text-align:right}
   td:first-child,th:first-child{text-align:center}
@@ -135,7 +137,7 @@
       <span class="note" data-i18n="femNote">円断面を三角形要素（P1）で分割し、静的な A 法の解を繰り返して素子値を得ます。a・σ・μr は上の設定を使います。メッシュを細かくすると解析解の κ に近づきます。</span>
     </div>
     <canvas id="femCanvas" width="920" height="430"></canvas>
-    <div style="overflow-x:auto"><table id="femTable"></table></div>
+    <table id="femTable"></table>
     <canvas id="femZCanvas" width="760" height="340"></canvas>
     <p class="note"><span data-i18n="femErrLabel">最大相対誤差（表示範囲）</span>: <span class="err" id="femErr"></span></p>
   </div>
@@ -546,7 +548,7 @@ function drawTable(R,L,params,nmax){
   let h='<tr><th>'+t('stage')+'</th><th>R [Ω]</th><th>(R=κ/aσ)<br>κ</th><th>L [H]</th><th>(L=aμ/κ)<br>κ</th></tr>';
   for(let k=0;k<=nmax;k++){
     const r=k in R?R[k]:null, l=k in L?L[k]:null;
-    h+=`<tr><td>${k}</td><td>${r===null?'—':fmt(r,5)}</td><td>${r===null?'—':Math.round(r*a*sigma)}</td><td>${l===null?'—':fmt(l,5)}</td><td>${l===null?'—':Math.round(a*mu/l)}</td></tr>`;
+    h+=`<tr><td>${k}</td><td>${r===null?'—':fmt(r,4)}</td><td>${r===null?'—':Math.round(r*a*sigma)}</td><td>${l===null?'—':fmt(l,4)}</td><td>${l===null?'—':Math.round(a*mu/l)}</td></tr>`;
   }
   $('rlTable').innerHTML=h;
   const allPos=Object.values(R).every(v=>v>0)&&Object.values(L).every(v=>v>0);
@@ -1256,7 +1258,7 @@ function femDrawTable(R,L,ana,params,nmax){
   for(let k=0;k<=nmax;k++){
     const r=R[k], l=L[k], ra=ana.R[k], la=ana.L[k];
     const re=(r!==undefined&&ra)?Math.abs(r-ra)/ra:null, le=(l!==undefined&&la)?Math.abs(l-la)/la:null;
-    h+='<tr><td>'+k+'</td><td>'+(r===undefined?'—':fmt(r,5))+'</td><td>'+(ra?fmt(ra,5):'—')+'</td><td>'+(re===null?'—':(re*100).toFixed(2)+'%')+'</td><td>'+(l===undefined?'—':fmt(l,5))+'</td><td>'+(la?fmt(la,5):'—')+'</td><td>'+(le===null?'—':(le*100).toFixed(2)+'%')+'</td></tr>';
+    h+='<tr><td>'+k+'</td><td>'+(r===undefined?'—':fmt(r,4))+'</td><td>'+(ra?fmt(ra,4):'—')+'</td><td>'+(re===null?'—':(re*100).toFixed(2)+'%')+'</td><td>'+(l===undefined?'—':fmt(l,4))+'</td><td>'+(la?fmt(la,4):'—')+'</td><td>'+(le===null?'—':(le*100).toFixed(2)+'%')+'</td></tr>';
   }
   $('femTable').innerHTML=h;
 }
