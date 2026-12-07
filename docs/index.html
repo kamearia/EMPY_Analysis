@@ -90,9 +90,9 @@
       <p class="note">入力インピーダンス Z(s) はこのラダーの連分数で与えられます。素子値は全て正です <span class="badge" id="passBadge">全て正 ✓ passivity</span></p>
     </div>
     <div class="card">
-      <h2>素子値<span class="sub">R·aσ と aμ/L は整数列になります</span></h2>
+      <h2>素子値<span class="sub">R = κ/aσ、L = aμ/κ の κ は整数列になります</span></h2>
       <div style="max-height:320px;overflow:auto"><table id="rlTable"></table></div>
-      <p class="note">R<sub>n</sub> = 1/∫σE<sub>n</sub>²、L<sub>n</sub> = ∫μH<sub>n</sub>²（エネルギー積分）から得られます。R·aσ と aμ/L は整数になります。</p>
+      <p class="note">R<sub>n</sub> = 1/∫σE<sub>n</sub>²、L<sub>n</sub> = ∫μH<sub>n</sub>²（エネルギー積分）から得られます。R = κ/aσ、L = aμ/κ と書くと、κ は整数になります。</p>
     </div>
     <div class="card">
       <h2>インピーダンス Z(f)<span class="sub">ラダー近似 vs 厳密解</span></h2>
@@ -478,7 +478,7 @@ function sub(k){ return String(k).split('').map(d=>'₀₁₂₃₄₅₆₇₈�
 
 function drawTable(R,L,params,nmax){
   const {a,sigma,mu}=params;
-  let h='<tr><th>段</th><th>R [Ω]</th><th>R·aσ</th><th>L [H]</th><th>aμ/L</th></tr>';
+  let h='<tr><th>段</th><th>R [Ω]</th><th>(R=κ/aσ)<br>κ</th><th>L [H]</th><th>(L=aμ/κ)<br>κ</th></tr>';
   for(let k=0;k<=nmax;k++){
     const r=k in R?R[k]:null, l=k in L?L[k]:null;
     h+=`<tr><td>${k}</td><td>${r===null?'—':fmt(r,5)}</td><td>${r===null?'—':Math.round(r*a*sigma)}</td><td>${l===null?'—':fmt(l,5)}</td><td>${l===null?'—':Math.round(a*mu/l)}</td></tr>`;
