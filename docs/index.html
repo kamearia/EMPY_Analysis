@@ -586,7 +586,7 @@ function legend(ctx,x,y,items){
 function profMax(p){ let m=0; for(let i=0;i<=100;i++) m=Math.max(m,Math.abs(pEval(p,i/100))); return m||1; }
 function drawProfiles(mk,E,H){
   const cv=$('profCanvas'), ctx=setupCanvas(cv);
-  const x0=70,y0=26,w=760,h=470;
+  const x0=70,y0=26,w=700,h=470;
   axes(ctx,x0,y0,w,h,'ξ = r/a','正規化した場');
   const X=xi=>x0+w*xi, Y=v=>y0+h/2-v*h/2*0.92;
   ctx.strokeStyle='#e3e8f0'; ctx.beginPath(); ctx.moveTo(x0,Y(0)); ctx.lineTo(x0+w,Y(0)); ctx.stroke();
