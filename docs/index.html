@@ -611,10 +611,23 @@ function drawProfiles(mk,E,H){
     });
   });
   labels.sort((a,b)=>a.y-b.y);
-  for(let i=1;i<labels.length;i++) if(labels[i].y<labels[i-1].y+14) labels[i].y=labels[i-1].y+14;
-  ctx.font='13px sans-serif';
+  for(let i=1;i<labels.length;i++) if(labels[i].y<labels[i-1].y+17) labels[i].y=labels[i-1].y+17;
+  ctx.font='bold 15px sans-serif';
   labels.forEach(L=>{ ctx.fillStyle=L.c; ctx.fillText(L.t,X(1)+8,Math.min(y0+h,L.y)); });
-  if(mk==='hn'||mk==='sph'){ ctx.fillStyle='#5a6270'; ctx.font='12px sans-serif'; ctx.fillText('実線: Hθ（球は Hθ、Hn は Hθ） 破線: Hr',x0+10,y0+16); }
+  // legend: line <-> field correspondence
+  const items=[['E（電場）',RED,[]]];
+  if(mk==='hn'||mk==='sph'){ items.push(['Hθ（磁場）',BLUE,[]],['Hr（磁場）',BLUE,[5,4]]); }
+  else items.push(['H（磁場）',BLUE,[]]);
+  items.push(['色の濃さ＝段の順（濃いほど後段）',null,null]);
+  const lx=x0+14, ly=y0+12, lw2=310, lh=items.length*25+14;
+  ctx.fillStyle='rgba(255,255,255,0.92)'; ctx.strokeStyle='#c6cfdd'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.rect(lx,ly,lw2,lh); ctx.fill(); ctx.stroke();
+  ctx.font='15px sans-serif';
+  items.forEach((it,i)=>{
+    const yy=ly+22+i*25;
+    if(it[1]){ ctx.strokeStyle=it[1]; ctx.lineWidth=3.2; ctx.setLineDash(it[2]||[]); ctx.beginPath(); ctx.moveTo(lx+12,yy-5); ctx.lineTo(lx+44,yy-5); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.fillStyle='#26303f'; ctx.fillText(it[0],lx+(it[1]?52:12),yy);
+  });
 }
 function mixColor(hex,t){
   const n=parseInt(hex.slice(1),16), r=(n>>16)&255,g=(n>>8)&255,b=n&255;
