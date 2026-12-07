@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CLN法デモ — Cauer Ladder Network</title>
 <style>
-  :root{ --red:#d62728; --blue:#1f77b4; --ink:#1a1a2e; --mut:#5a6270; --line:#d8dde6; --bg:#f7f8fa; --card:#fff; }
+  :root{ --red:#d62728; --blue:#1f77b4; --ink:#1a1a2e; --mut:#2f3742; --line:#d8dde6; --bg:#f7f8fa; --card:#fff; }
   *{box-sizing:border-box}
   body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
   header{background:linear-gradient(135deg,#16213e,#1f3a5f);color:#fff;padding:28px 20px 22px}
@@ -31,7 +31,7 @@
   th{color:var(--mut);font-weight:600;text-align:right}
   td:first-child,th:first-child{text-align:center}
   .badge{display:inline-block;background:#e7f6ec;color:#177245;border:1px solid #bfe6cd;border-radius:20px;padding:1px 10px;font-size:12px;font-weight:600}
-  .note{font-size:12.5px;color:var(--mut)}
+  .note{font-size:13px;color:var(--mut)}
   .formula{font-family:"Times New Roman",serif;font-size:15px;margin:3px 0}
   .formula .e{color:var(--red)} .formula .h{color:var(--blue)}
   footer{max-width:1060px;margin:0 auto;padding:0 14px 34px;font-size:13px;color:var(--mut)}
@@ -518,7 +518,7 @@ function setupCanvas(cv){
 function axes(ctx,x0,y0,w,h,xlabel,ylabel){
   ctx.strokeStyle='#7c8698'; ctx.lineWidth=1.6;
   ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0,y0+h); ctx.lineTo(x0+w,y0+h); ctx.stroke();
-  ctx.fillStyle='#454e5e'; ctx.font='bold 14px sans-serif';
+  ctx.fillStyle='#1c2430'; ctx.font='bold 14px sans-serif';
   ctx.textAlign='center'; ctx.fillText(xlabel,x0+w/2,y0+h+36); ctx.textAlign='left';
   ctx.save(); ctx.translate(16,y0+h/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center'; ctx.fillText(ylabel,0,0); ctx.restore();
 }
@@ -558,19 +558,19 @@ function drawZ(mk,n,params,R,L,mode){
   const pmin=Math.min(0,...ph,...phl)-5, pmax=Math.max(95,...ph,...phl)+5;
   const Yp=v=>y1+h1-(v-pmin)/(pmax-pmin)*h1;
   ctx.strokeStyle='#d5dce8'; ctx.lineWidth=1.2; ctx.font='13px sans-serif';
-  for(const gv of [0,45,90]){ ctx.beginPath(); ctx.moveTo(x0,Yp(gv)); ctx.lineTo(x0+w,Yp(gv)); ctx.stroke(); ctx.fillStyle='#454e5e'; ctx.fillText(gv+'°',x0-34,Yp(gv)+4); }
+  for(const gv of [0,45,90]){ ctx.beginPath(); ctx.moveTo(x0,Yp(gv)); ctx.lineTo(x0+w,Yp(gv)); ctx.stroke(); ctx.fillStyle='#1c2430'; ctx.fillText(gv+'°',x0-34,Yp(gv)+4); }
   // x decade ticks under phase panel
-  ctx.strokeStyle='#e2e8f2'; ctx.fillStyle='#454e5e';
+  ctx.strokeStyle='#e2e8f2'; ctx.fillStyle='#1c2430';
   for(let e=Math.ceil(lf[0]);e<=lf[N-1];e++){ const x=x0+w*(e-lf[0])/(lf[N-1]-lf[0]); ctx.beginPath(); ctx.moveTo(x,y1); ctx.lineTo(x,y1+h1); ctx.stroke(); ctx.fillText('10^'+e,x-14,y1+h1+18); }
   plotLine(ctx,fs.map((f,i)=>[X(f),Yp(ph[i])]),'#222',4.2);
   plotLine(ctx,fs.map((f,i)=>[X(f),Yp(phl[i])]),RED,3.8,[10,6]);
   // f0 marker
   ctx.strokeStyle='#9fb0cc'; ctx.lineWidth=1.6; ctx.setLineDash([4,4]);
   ctx.beginPath(); ctx.moveTo(X(f0),y0); ctx.lineTo(X(f0),y0+h); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle='#454e5e'; ctx.font='bold 13px sans-serif'; ctx.fillText('δ=a',X(f0)+5,y0+18);
+  ctx.fillStyle='#1c2430'; ctx.font='bold 13px sans-serif'; ctx.fillText('δ=a',X(f0)+5,y0+18);
 }
 function gridLog(ctx,x0,y0,w,h,lx0,lx1,ly0,ly1){
-  ctx.strokeStyle='#e2e8f2'; ctx.lineWidth=1.2; ctx.fillStyle='#454e5e'; ctx.font='13px sans-serif';
+  ctx.strokeStyle='#e2e8f2'; ctx.lineWidth=1.2; ctx.fillStyle='#1c2430'; ctx.font='13px sans-serif';
   for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=x0+w*(e-lx0)/(lx1-lx0); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.fillText('10^'+e,x-12,y0+h+16); }
   for(let e=Math.ceil(ly0);e<=ly1;e++){ const y=y0+h-(e-ly0)/(ly1-ly0)*h; ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x0+w,y); ctx.stroke(); ctx.fillText('10^'+e,x0-40,y+4); }
 }
@@ -580,7 +580,7 @@ function plotLine(ctx,pts,color,lw,dash){
 }
 function legend(ctx,x,y,items){
   ctx.font='14px sans-serif';
-  items.forEach((it,i)=>{ ctx.strokeStyle=it[1]; ctx.lineWidth=3.8; ctx.setLineDash(it[2]||[]); ctx.beginPath(); ctx.moveTo(x,y+i*22); ctx.lineTo(x+30,y+i*22); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle='#333'; ctx.fillText(it[0],x+36,y+i*22+5); });
+  items.forEach((it,i)=>{ ctx.strokeStyle=it[1]; ctx.lineWidth=3.8; ctx.setLineDash(it[2]||[]); ctx.beginPath(); ctx.moveTo(x,y+i*22); ctx.lineTo(x+30,y+i*22); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle='#111418'; ctx.fillText(it[0],x+36,y+i*22+5); });
 }
 
 function profMax(p){ let m=0; for(let i=0;i<=100;i++) m=Math.max(m,Math.abs(pEval(p,i/100))); return m||1; }
@@ -590,16 +590,17 @@ function drawProfiles(mk,E,H){
   axes(ctx,x0,y0,w,h,'ξ = r/a','正規化した場');
   const X=xi=>x0+w*xi, Y=v=>y0+h/2-v*h/2*0.92;
   ctx.strokeStyle='#e3e8f0'; ctx.beginPath(); ctx.moveTo(x0,Y(0)); ctx.lineTo(x0+w,Y(0)); ctx.stroke();
-  ctx.fillStyle='#8a93a3'; ctx.font='11px sans-serif';
+  ctx.fillStyle='#46505f'; ctx.font='11px sans-serif';
   for(const gx of [0,0.5,1]) ctx.fillText(gx.toString(),X(gx)-4,y0+h+16);
   const shade=(base,i,n)=>{ const t=n<=1?0:i/(n-1); return mixColor(base, 0.35+0.65*t); };
+  const shadeText=(base,i,n)=>{ const t=n<=1?0:i/(n-1); return mixColor(base, 0.66+0.34*t); };
   const eKeys=Object.keys(E).map(Number).sort((a,b)=>a-b);
   const hKeys=Object.keys(H).map(Number).sort((a,b)=>a-b);
   const labels=[];
   eKeys.forEach((k,idx)=>{
     const p=E[k], mx=profMax(p);
     plotLine(ctx,Array.from({length:101},(_,i)=>[X(i/100),Y(pEval(p,i/100)/mx)]),shade(RED,idx,eKeys.length),2);
-    labels.push({t:'E'+sub(k),c:shade(RED,idx,eKeys.length),y:Y(pEval(p,1)/mx)+4});
+    labels.push({t:'E'+sub(k),c:shadeText(RED,idx,eKeys.length),y:Y(pEval(p,1)/mx)+4});
   });
   hKeys.forEach((k,idx)=>{
     const hv=H[k];
@@ -607,7 +608,7 @@ function drawProfiles(mk,E,H){
     comps.forEach((c,ci)=>{
       const mx=profMax(c.p);
       plotLine(ctx,Array.from({length:101},(_,i)=>[X(i/100),Y(pEval(c.p,i/100)/mx)]),shade(BLUE,idx,hKeys.length),2,c.dash);
-      if(ci===0) labels.push({t:'H'+sub(k),c:shade(BLUE,idx,hKeys.length),y:Y(pEval(c.p,1)/mx)+4});
+      if(ci===0) labels.push({t:'H'+sub(k),c:shadeText(BLUE,idx,hKeys.length),y:Y(pEval(c.p,1)/mx)+4});
     });
   });
   labels.sort((a,b)=>a.y-b.y);
@@ -626,7 +627,7 @@ function drawProfiles(mk,E,H){
   items.forEach((it,i)=>{
     const yy=ly+22+i*25;
     if(it[1]){ ctx.strokeStyle=it[1]; ctx.lineWidth=3.2; ctx.setLineDash(it[2]||[]); ctx.beginPath(); ctx.moveTo(lx+12,yy-5); ctx.lineTo(lx+44,yy-5); ctx.stroke(); ctx.setLineDash([]); }
-    ctx.fillStyle='#26303f'; ctx.fillText(it[0],lx+(it[1]?52:12),yy);
+    ctx.fillStyle='#111418'; ctx.fillText(it[0],lx+(it[1]?52:12),yy);
   });
 }
 function mixColor(hex,t){
@@ -688,7 +689,7 @@ function drawSphereDisk(ctx,n,mm,eP,hV,eStage,hStage){
   const S=185; // px per unit (limits +-1.16)
   const panels=[{cx:225,cy:300},{cx:660,cy:300}];
   const toPx=(p,pan)=>[pan.cx+p[0]*S, pan.cy-p[1]*S];
-  ctx.fillStyle='#333'; ctx.font='17px sans-serif'; ctx.textAlign='center';
+  ctx.fillStyle='#111418'; ctx.font='17px sans-serif'; ctx.textAlign='center';
   ctx.fillText(`Sphere H${n}${mm} mode: H${sub(hStage)} and E${sub(eStage)}`,460,34);
   ctx.textAlign='left';
   // polar mesh magnitudes
@@ -740,7 +741,7 @@ function drawSphereDisk(ctx,n,mm,eP,hV,eStage,hStage){
     for(const [P0,P1] of [[[-1,0,0],[1,0,0]],[[0,0,-1],[0,0,1]]]){
       polyline(ctx,[toPx(proj(P0),pan),toPx(proj(P1),pan)],'#404040',0.9,[4,2]);
     }
-    ctx.fillStyle='#404040'; ctx.font='12px sans-serif';
+    ctx.fillStyle='#1c2430'; ctx.font='12px sans-serif';
     const pz=toPx(proj([0,0,1.08]),pan); ctx.fillText('z',pz[0]+3,pz[1]);
     const px=toPx(proj([1.08,0,0]),pan); ctx.fillText('x',px[0]+3,px[1]);
   }
@@ -759,7 +760,7 @@ function drawSphereDisk(ctx,n,mm,eP,hV,eStage,hStage){
     const x=pan.cx+195, y=pan.cy-95, h=190, w=14;
     for(let i=0;i<h;i++){ ctx.fillStyle=cmapColor(stops,(1-i/h)*frac); ctx.fillRect(x,y+i,w,1.5); }
     ctx.strokeStyle='#888'; ctx.strokeRect(x,y,w,h);
-    ctx.fillStyle='#333'; ctx.font='11px sans-serif';
+    ctx.fillStyle='#111418'; ctx.font='11px sans-serif';
     ctx.fillText('1',x+w+4,y+10); ctx.fillText('0',x+w+4,y+h);
     ctx.save(); ctx.translate(x+w+30,y+h/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center'; ctx.fillText(label,0,0); ctx.restore();
   }
@@ -804,7 +805,7 @@ function drawColorbar(ctx,cx,cy,stops,frac,label){
   const x=cx+195, y=cy-95, h=190, w=14;
   for(let i=0;i<h;i++){ ctx.fillStyle=cmapColor(stops,(1-i/h)*frac); ctx.fillRect(x,y+i,w,1.5); }
   ctx.strokeStyle='#888'; ctx.strokeRect(x,y,w,h);
-  ctx.fillStyle='#333'; ctx.font='11px sans-serif';
+  ctx.fillStyle='#111418'; ctx.font='11px sans-serif';
   ctx.fillText('1',x+w+4,y+10); ctx.fillText('0',x+w+4,y+h);
   ctx.save(); ctx.translate(x+w+30,y+h/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center'; ctx.fillText(label,0,0); ctx.restore();
 }
@@ -822,7 +823,7 @@ function drawCylinder3D(ctx,mk,n,eP,hV,eStage,hStage){
   const panels=[{cx:225,cy:300},{cx:660,cy:300}];
   const hCyl=1.8, zm=hCyl/2;
   const toPx=(p,pan)=>{ const s=proj(p); return [pan.cx+s[0]*S, pan.cy-(s[1]-0.503)*S]; };
-  ctx.fillStyle='#333'; ctx.font='17px sans-serif'; ctx.textAlign='center';
+  ctx.fillStyle='#111418'; ctx.font='17px sans-serif'; ctx.textAlign='center';
   const title = mk==='hn'?`Cylinder Hn mode (n=${n}): H${sub(hStage)} and E${sub(eStage)}`
     :`Cylinder ${mk==='cylE'?'E':'H'} mode: H${sub(hStage)} and E${sub(eStage)}`;
   ctx.fillText(title,460,34); ctx.textAlign='left';
@@ -864,7 +865,7 @@ function drawCylinder3D(ctx,mk,n,eP,hV,eStage,hStage){
       }
     }
     polyline(ctx,[toPx([0,0,0],pan),toPx([0,0,hCyl],pan)],'#8a93a3',0.9,[2,3]);
-    ctx.fillStyle='#5a6270'; ctx.font='12px sans-serif';
+    ctx.fillStyle='#2c3542'; ctx.font='12px sans-serif';
     const pz=toPx([0,0,hCyl+0.12],pan); ctx.fillText('z',pz[0]+3,pz[1]);
     const px=toPx([1.18,0,zm],pan); ctx.fillText('x',px[0]+3,px[1]);
     const py=toPx([0,1.18,zm],pan); ctx.fillText('y',py[0]+3,py[1]);
@@ -932,7 +933,7 @@ function drawPlane3D(ctx,mk,eP,hV,eStage,hStage){
   const panels=[{cx:225,cy:300},{cx:660,cy:300}];
   const xr=[-1,1], yr=[-1.2,1.2], zr=[-0.9,0.9];
   const toPx=(p,pan)=>{ const s=proj(p); return [pan.cx+s[0]*S, pan.cy-s[1]*S]; };
-  ctx.fillStyle='#333'; ctx.font='17px sans-serif'; ctx.textAlign='center';
+  ctx.fillStyle='#111418'; ctx.font='17px sans-serif'; ctx.textAlign='center';
   ctx.fillText(`Plane ${mk==='planeE'?'E':'H'} mode: H${sub(hStage)} and E${sub(eStage)}`,460,34);
   ctx.textAlign='left';
   const hMax=profMax(hV), eMax=profMax(eP);
@@ -964,7 +965,7 @@ function drawPlane3D(ctx,mk,eP,hV,eStage,hStage){
     const rect=[[xr[0],0,zr[0]],[xr[1],0,zr[0]],[xr[1],0,zr[1]],[xr[0],0,zr[1]],[xr[0],0,zr[0]]].map(p=>toPx(p,pan));
     polyline(ctx,rect,'#000',1.1);
     polyline(ctx,[toPx([0,0,zr[0]],pan),toPx([0,0,zr[1]],pan)],'#404040',0.9,[4,2]);
-    ctx.fillStyle='#404040'; ctx.font='12px sans-serif';
+    ctx.fillStyle='#1c2430'; ctx.font='12px sans-serif';
     const pz=toPx([0,0,1.02],pan); ctx.fillText('z',pz[0]+3,pz[1]);
     const px=toPx([1.1,0,0],pan); ctx.fillText('x',px[0]+3,px[1]);
   }
