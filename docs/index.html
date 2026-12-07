@@ -1389,7 +1389,7 @@ function femDrawZ(R,L,params,nmax){
     $('femErr').textContent=(maxErr*100).toFixed(2)+'% / s0: '+(me*100).toFixed(2)+'%';
   }
   legend(ctx,x0+14,y0+14,leg);
-  $('femErr').textContent=(maxErr*100).toFixed(2)+'%';
+  if(!femState.s0) $('femErr').textContent=(maxErr*100).toFixed(2)+'%';
 }
 
 $('femMesh').addEventListener('input',femUpdate);
