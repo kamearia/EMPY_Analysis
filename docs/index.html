@@ -120,6 +120,7 @@
 <footer>
   <p>計算はすべてブラウザ内で行われます（解析モデルの A法・単項式級数ソルバを再現し、原ノートブックの数値と照合済み）。任意形状への拡張は有限要素法による CLN法で、原論文をご覧ください。</p>
   <p>ソースコード: <a href="https://github.com/kamearia/EMPY_Analysis">github.com/kamearia/EMPY_Analysis</a></p>
+  <p id="visitCount"></p>
 </footer>
 <script>
 // Access counting (GoatCounter) on the public GitHub Pages site only.
@@ -128,6 +129,14 @@ if(location.hostname==='kamearia.github.io'){
   gs.async=true; gs.src='//gc.zgo.at/count.js';
   gs.dataset.goatcounter='https://kameari.goatcounter.com/count';
   document.head.appendChild(gs);
+  fetch('https://kameari.goatcounter.com/counter/TOTAL.json')
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){
+      if(d && d.count!=null){
+        document.getElementById('visitCount').textContent='アクセス数: '+d.count;
+      }
+    })
+    .catch(function(){});
 }
 </script>
 <script>
