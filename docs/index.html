@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLN法デモ — Cauer Ladder Network</title>
+<style>
+  :root{ --red:#d62728; --blue:#1f77b4; --ink:#1a1a2e; --mut:#5a6270; --line:#d8dde6; --bg:#f7f8fa; --card:#fff; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+  header{background:linear-gradient(135deg,#16213e,#1f3a5f);color:#fff;padding:28px 20px 22px}
+  header h1{margin:0 0 6px;font-size:26px;letter-spacing:.02em}
+  header p{margin:2px 0;font-size:14px;color:#cdd8ea}
+  header a{color:#9fc3ff}
+  main{max-width:1060px;margin:0 auto;padding:18px 14px 40px}
+  .controls{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end}
+  .ctl{display:flex;flex-direction:column;gap:3px}
+  .ctl label{font-size:12px;color:var(--mut);font-weight:600}
+  select,input[type=number]{font-size:15px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:#fff}
+  input[type=range]{width:150px}
+  .val{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card h2{margin:0 0 8px;font-size:16px}
+  .card h2 .sub{font-size:12px;color:var(--mut);font-weight:400;margin-left:8px}
+  canvas{width:100%;height:auto;display:block}
+  table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+  th,td{border-bottom:1px solid #eef1f6;padding:4px 6px;text-align:right}
+  th{color:var(--mut);font-weight:600;text-align:right}
+  td:first-child,th:first-child{text-align:center}
+  .badge{display:inline-block;background:#e7f6ec;color:#177245;border:1px solid #bfe6cd;border-radius:20px;padding:1px 10px;font-size:12px;font-weight:600}
+  .note{font-size:12.5px;color:var(--mut)}
+  .formula{font-family:"Times New Roman",serif;font-size:15px;margin:3px 0}
+  .formula .e{color:var(--red)} .formula .h{color:var(--blue)}
+  footer{max-width:1060px;margin:0 auto;padding:0 14px 34px;font-size:13px;color:var(--mut)}
+  .rowflex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .err{font-variant-numeric:tabular-nums;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>CLN法デモ — Cauer Ladder Network</h1>
+  <p>渦電流場を等価回路（ラダー回路）で表す CLN法を、解析モデルで触って確かめるページです。</p>
+  <p>静的な場を繰り返し解き、各段のエネルギー積分から素子値 R, L を得ます。段数を増やすほど、インピーダンス Z(f) は厳密解に近づきます。このページでは平板，円柱，球の種々のモードの解析解からCLNを構築します。</p>
+  <p>原論文: A. Kameari et al., “Cauer Ladder Network Representation of Eddy-Current Fields for Model Order Reduction Using Finite-Element Method,” <i>IEEE Trans. Magn.</i> 54(3), 2018. <a href="https://doi.org/10.1109/TMAG.2017.2743224">doi:10.1109/TMAG.2017.2743224</a></p>
+</header>
+<main>
+  <div class="controls">
+    <div class="ctl"><label>モデル</label>
+      <select id="model">
+        <option value="planeE">平面 Eモード</option>
+        <option value="planeH">平面 Hモード</option>
+        <option value="cylE">円柱 Eモード</option>
+        <option value="cylH">円柱 Hモード</option>
+        <option value="hn">円柱 Hnモード</option>
+        <option value="sph" selected>球 Hnmモード</option>
+      </select>
+    </div>
+    <div class="ctl" id="ctlN"><label>次数 n</label>
+      <select id="nval"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+    </div>
+    <div class="ctl" id="ctlM"><label>m（球のみ）</label>
+      <select id="mval"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+    </div>
+    <div class="ctl"><label>a（代表寸法）</label>
+      <div class="rowflex"><input type="range" id="aSlider" min="-1" max="2" step="0.01" value="1"><span class="val" id="aVal"></span></div>
+    </div>
+    <div class="ctl"><label>導電率 σ</label>
+      <select id="sigmaSel">
+        <option value="5.8e7">銅 5.8×10⁷ S/m</option>
+        <option value="3.5e7">アルミニウム 3.5×10⁷</option>
+        <option value="1.0e7">鉄 1.0×10⁷</option>
+        <option value="1.0e6" selected>1.0×10⁶ S/m</option>
+        <option value="1.0e5">1.0×10⁵</option>
+      </select>
+    </div>
+    <div class="ctl"><label>比透磁率 μr</label>
+      <div class="rowflex"><input type="range" id="muSlider" min="0" max="3" step="0.01" value="0"><span class="val" id="muVal"></span></div>
+    </div>
+    <div class="ctl"><label>最大段 nmax</label>
+      <div class="rowflex"><input type="range" id="nmaxSlider" min="1" max="16" step="1" value="8"><span class="val" id="nmaxVal"></span></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>ラダー回路<span class="sub">Cauer-I 形（R: 直列、L: 並列）</span></h2>
+      <div id="ladderSvg"></div>
+      <p class="note">入力インピーダンス Z(s) はこのラダーの連分数で与えられます。素子値は全て正です <span class="badge" id="passBadge">全て正 ✓ passivity</span></p>
+    </div>
+    <div class="card">
+      <h2>素子値<span class="sub">R·aσ と aμ/L は整数列になります</span></h2>
+      <div style="max-height:320px;overflow:auto"><table id="rlTable"></table></div>
+      <p class="note">R<sub>n</sub> = 1/∫σE<sub>n</sub>²、L<sub>n</sub> = ∫μH<sub>n</sub>²（エネルギー積分）から得られます。R·aσ と aμ/L は整数になります。</p>
+    </div>
+    <div class="card">
+      <h2>インピーダンス Z(f)<span class="sub">ラダー近似 vs 厳密解</span></h2>
+      <canvas id="zCanvas" width="920" height="560"></canvas>
+      <p class="note">最大相対誤差（表示範囲）: <span class="err" id="zErr"></span>　段数を増やすと誤差が下がります。</p>
+    </div>
+    <div class="card">
+      <h2>固有関数分布<span class="sub">E<sub>n</sub>(ξ), H<sub>n</sub>(ξ)（ξ = r/a、各段の最大値で正規化）</span></h2>
+      <canvas id="profCanvas" width="920" height="560"></canvas>
+      <p class="note"><span style="color:var(--red)">赤: E</span>　<span style="color:var(--blue)">青: H</span>　段が進むほど表面近くに集中します（表皮効果の段分解）。</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>固有関数の矢印図<span class="sub">形状の投影図の上に E（赤）と H（青）を描きます</span></h2>
+    <div class="rowflex" style="margin-bottom:8px">
+      <div class="ctl"><label>E の段</label><select id="eStage"></select></div>
+      <div class="ctl"><label>H の段</label><select id="hStage"></select></div>
+      <span class="note">斜め投影図です。球は子午面円盤、円柱は断面円盤、平面は x-z 断面を斜めから見た2パネル図（左H・右E）で、大きさは色塗り＋カラーバー、向きは単位矢印で表します。</span>
+    </div>
+    <canvas id="arrowCanvas" width="920" height="640"></canvas>
+    <div id="formulas"></div>
+  </div>
+</main>
+<footer>
+  <p>計算はすべてブラウザ内で行われます（解析モデルの A法・単項式級数ソルバを再現し、原ノートブックの数値と照合済み）。任意形状への拡張は有限要素法による CLN法で、原論文をご覧ください。</p>
+  <p>ソースコード: <a href="https://github.com/kamearia/EMPY_Analysis">github.com/kamearia/EMPY_Analysis</a></p>
+</footer>
+<script>
+// CLN analytic demo math core.
+// Mirrors the A-method series solver of the CLN notebooks (CLN.ipynb / Analytic):
+//   stage fields are polynomials in xi = x/a (or r/a), built by buildCLN_A,
+//   R[n] = 1/Vintegrate(sigma E[n]^2), L[n] = Vintegrate(Wh(H[n])).
+// Verified against the notebooks (reference.json) by test_math.js.
+'use strict';
+
+// ---------- polynomials in xi (coeff[i] multiplies xi^i) ----------
+function pTrim(p){ let n=p.length; while(n>1 && p[n-1]===0) n--; return p.slice(0,n); }
+function pAdd(a,b){ const n=Math.max(a.length,b.length),r=new Array(n).fill(0); for(let i=0;i<n;i++) r[i]=(a[i]||0)+(b[i]||0); return pTrim(r); }
+function pScale(a,c){ return pTrim(a.map(v=>v*c)); }
+function pShift(a,k){ const r=new Array(k).fill(0); return pTrim(r.concat(a)); } // multiply by xi^k
+function pDeriv(a){ const r=[]; for(let i=1;i<a.length;i++) r.push(a[i]*i); return r.length?pTrim(r):[0]; }
+function pEval(a,x){ let s=0; for(let i=a.length-1;i>=0;i--) s=s*x+a[i]; return s; }
+function pDivXi(a){ // exact division by xi (constant term must vanish)
+  if (Math.abs(a[0]||0) > 1e-12*Math.max(1,...a.map(Math.abs))) throw new Error('pDivXi: nonzero constant term');
+  return pTrim(a.slice(1).length?a.slice(1):[0]);
+}
+function pMoment(a,w){ // int_0^1 a(xi) xi^w dxi
+  let s=0; for(let i=0;i<a.length;i++) s+=a[i]/(i+w+1); return s;
+}
+function pSquare(a){ const r=new Array(2*a.length-1).fill(0); for(let i=0;i<a.length;i++) for(let j=0;j<a.length;j++) r[i+j]+=a[i]*a[j]; return pTrim(r); }
+function pAddSq(a,b){ return pAdd(pSquare(a),pSquare(b)); }
+
+// ---------- series ODE solve: y'' + (p/xi) y' + (q/xi^2) y = rhs ----------
+// rhs monomial c xi^m -> particular c xi^(m+2)/((m+2)(m+1)+p(m+2)+q);
+// homogeneous: xi^s for non-negative roots s of s^2+(p-1)s+q=0.
+// bc(y) returns linear equations [coeffs[], const] meaning sum coeffs[i]*C[i] = const.
+function seriesOdeSolve(rhs,p,q,bc){
+  let y=[0];
+  for(let m=0;m<rhs.length;m++){
+    const c=rhs[m]; if(c===0) continue;
+    const d=c/((m+2)*(m+1)+p*(m+2)+q);
+    y=pAdd(y,pShift([d],m+2));
+  }
+  const disc=(p-1)*(p-1)-4*q;
+  let roots=[];
+  if (Math.abs(disc)<1e-14) roots=[-(p-1)/2];
+  else { const sq=Math.sqrt(disc); roots=[(-(p-1)+sq)/2,(-(p-1)-sq)/2]; }
+  roots=roots.filter(s=>s>=-1e-12).map(s=>Math.round(s));
+  const eqs=bc(y,roots);
+  const C=solveLinear(eqs.map(e=>e[0]),eqs.map(e=>e[1]));
+  roots.forEach((s,i)=>{ y=pAdd(y,pShift([C[i]],s)); });
+  return y;
+}
+function solveLinear(A,b){
+  const n=b.length, M=A.map((r,i)=>r.concat([b[i]]));
+  for(let col=0;col<n;col++){
+    let piv=col; for(let r=col+1;r<n;r++) if(Math.abs(M[r][col])>Math.abs(M[piv][col])) piv=r;
+    [M[col],M[piv]]=[M[piv],M[col]];
+    const d=M[col][col];
+    for(let r=0;r<n;r++){ if(r===col) continue; const f=M[r][col]/d; for(let c=col;c<=n;c++) M[r][c]-=f*M[col][c]; }
+  }
+  return M.map((r,i)=>r[n]/r[i]);
+}
+// helper: value/deriv of y + sum C_i xi^{s_i} at xi=1 as linear form in C
+function linAt1(y,roots,deriv){
+  const base=deriv?pEval(pDeriv(y),1):pEval(y,1);
+  const coeffs=roots.map(s=> deriv? s : 1); // xi^s at 1 =1; deriv = s
+  return [coeffs,base];
+}
+function linAt0(y,roots,deriv){
+  const base=deriv?pEval(pDeriv(y),0):pEval(y,0);
+  const coeffs=roots.map(s=> deriv? (s===1?1:0) : (s===0?1:0));
+  return [coeffs,base];
+}
+
+// ---------- model definitions ----------
+const MODELS={
+  planeE:{label:'平面 Eモード', mode:'E', p:0,q:0, w:0,
+    bc:(y,roots,Es,Hs,a,mu)=>{ const d0=linAt0(y,roots,true), v1=linAt1(y,roots,false);
+      return [[d0[0],-d0[1]],[v1[0],-Es-v1[1]]]; },
+    H:(A,a,mu)=>pScale(pDeriv(A),-1/(a*mu)) },
+  planeH:{label:'平面 Hモード', mode:'H', p:0,q:0, w:0,
+    bc:(y,roots,Es,Hs,a,mu)=>{ const v0=linAt0(y,roots,false), d1=linAt1(y,roots,true);
+      return [[v0[0],-v0[1]],[d1[0],-a*mu*Hs-d1[1]]]; },
+    H:(A,a,mu)=>pScale(pDeriv(A),-1/(a*mu)) },
+  cylE:{label:'円柱 Eモード', mode:'E', p:1,q:0, w:1,
+    bc:(y,roots,Es,Hs,a,mu)=>{ const v1=linAt1(y,roots,false); return [[v1[0],-Es-v1[1]]]; },
+    H:(A,a,mu)=>pScale(pDeriv(A),-1/(a*mu)) },
+  cylH:{label:'円柱 Hモード', mode:'H', p:1,q:-1, w:1,
+    bc:(y,roots,Es,Hs,a,mu)=>{ const v1=linAt1(y,roots,false), d1=linAt1(y,roots,true);
+      return [[v1[0].map((c,i)=>c+d1[0][i]), -a*mu*Hs-v1[1]-d1[1]]]; },
+    H:(A,a,mu)=>pScale(pDivXi(pAdd(A,pShift(pDeriv(A),1))),-1/(a*mu)) },
+  hn:{label:'円柱 Hnモード', mode:'H', w:1, pq:n=>[1,-n*n],
+    bc:(y,roots,Es,Hs,a,mu)=>{ const d1=linAt1(y,roots,true); return [[d1[0],-a*mu*Hs-d1[1]]]; },
+    H:(A,a,mu,n)=>({Hr:pScale(pDivXi(A),-n/(a*mu)), Ht:pScale(pDeriv(A),-1/(a*mu))}) },
+  sph:{label:'球 Hnmモード', mode:'H', w:2, pq:n=>[2,-n*(n+1)],
+    bc:(y,roots,Es,Hs,a,mu)=>{ const v1=linAt1(y,roots,false), d1=linAt1(y,roots,true);
+      return [[v1[0].map((c,i)=>c+d1[0][i]), -a*mu*Hs-v1[1]-d1[1]]]; },
+    H:(A,a,mu,n)=>({Hr:pScale(pDivXi(A),-n*(n+1)/(a*mu)), Ht:pScale(pDivXi(pAdd(A,pShift(pDeriv(A),1))),-1/(a*mu))}) },
+};
+
+function solveA(modelKey,n,J,Es,Hs,a,mu){
+  const M=MODELS[modelKey];
+  const [p,q]=M.pq?M.pq(n):[M.p,M.q];
+  const rhs=pScale(J,-mu*a*a);
+  const A=seriesOdeSolve(rhs,p,q,(y,roots)=>M.bc(y,roots,Es,Hs,a,mu));
+  const H=M.H(A,a,mu,n);
+  return {H,A};
+}
+function Wh(modelKey,n,H,mu){
+  if (modelKey==='hn') return pScale(pAddSq(H.Hr,H.Ht),mu);
+  if (modelKey==='sph') return pScale(pAdd(pScale(pSquare(H.Hr),1/(n*(n+1))),pSquare(H.Ht)),mu);
+  return pScale(pSquare(H),mu);
+}
+function hAdd(modelKey,H1,H2){
+  if (modelKey==='hn'||modelKey==='sph') return {Hr:pAdd(H1.Hr,H2.Hr),Ht:pAdd(H1.Ht,H2.Ht)};
+  return pAdd(H1,H2);
+}
+
+// closed-form ladders (exact; identical to the symbolic R/L of the notebooks)
+function ladderClosed(modelKey,n,a,sigma,mu,nmax){
+  const R={},L={};
+  const put=(k)=>{ // stage k
+    if(modelKey==='planeE'){ if(k%2===0) R[k]=(2*k+1)/(a*sigma); else L[k]=a*mu/(2*k+1); }
+    else if(modelKey==='planeH'){ if(k%2===0) L[k]=a*mu/(2*k+1); else R[k]=(2*k+1)/(a*sigma); }
+    else if(modelKey==='cylE'){ if(k%2===0) R[k]=(2*k+2)/(a*sigma); else L[k]=a*mu/(2*k+2); }
+    else if(modelKey==='cylH'){ if(k%2===0) L[k]=a*mu/(2*k+2); else R[k]=(2*k+2)/(a*sigma); }
+    else if(modelKey==='hn'){ if(k%2===0) L[k]= k===0? a*mu/n : a*mu/(2*k+2*n); else R[k]=(2*k+2*n)/(a*sigma); }
+    else if(modelKey==='sph'){ if(k%2===0) L[k]= k===0? a*mu/(n+1) : a*mu/(2*k+2*n+1); else R[k]=(2*k+2*n+1)/(a*sigma); }
+  };
+  for(let k=0;k<=nmax;k++) put(k);
+  return {R,L};
+}
+
+// mirror of buildCLN_A (by_integ=False); R/L from closed forms,
+// energy-integral values returned as Rint/Lint for self-check.
+function buildCLN(modelKey,n,params,nmax){
+  const M=MODELS[modelKey], {a,sigma,mu}=params;
+  const E={},H={},A={},Rint={},Lint={};
+  const {R,L}=ladderClosed(modelKey,n,a,sigma,mu,nmax);
+  const Vint=f=>a*pMoment(f,M.w);
+  let stage = M.mode==='E'?0:-1;
+  while(stage<=nmax){
+    if(stage>=0){
+      if(stage===0){ E[0]=[1]; } // solveFaraday(0, Es=1)
+      else { E[stage]=pScale(A[stage-1],-1/L[stage-1]); if(stage>1) E[stage]=pAdd(E[stage],E[stage-2]); }
+      Rint[stage]=1/Vint(pScale(pSquare(E[stage]),sigma));
+    }
+    stage++;
+    if(stage>nmax) break;
+    if(stage>=0){
+      let sol;
+      if(stage===0){ sol=solveA(modelKey,n,[0],0,1,a,mu); }
+      else { const J=pScale(E[stage-1],sigma*R[stage-1]); sol=solveA(modelKey,n,J,0,0,a,mu); }
+      H[stage]=sol.H; A[stage]=sol.A;
+      if(stage>1){ A[stage]=pAdd(A[stage],A[stage-2]); H[stage]=hAdd(modelKey,H[stage],H[stage-2]); }
+      Lint[stage]=Vint(Wh(modelKey,n,H[stage],mu));
+    }
+    stage++;
+  }
+  return {E,H,A,R,L,Rint,Lint};
+}
+
+// ---------- complex helpers ----------
+const C={
+  add:(x,y)=>({re:x.re+y.re,im:x.im+y.im}),
+  sub:(x,y)=>({re:x.re-y.re,im:x.im-y.im}),
+  mul:(x,y)=>({re:x.re*y.re-x.im*y.im,im:x.re*y.im+x.im*y.re}),
+  div:(x,y)=>{const d=y.re*y.re+y.im*y.im;return{re:(x.re*y.re+x.im*y.im)/d,im:(x.im*y.re-x.re*y.im)/d};},
+  scale:(x,c)=>({re:x.re*c,im:x.im*c}),
+  inv:x=>{const d=x.re*x.re+x.im*x.im;return{re:x.re/d,im:-x.im/d};},
+  sqrt:x=>{const r=Math.hypot(x.re,x.im),t=Math.atan2(x.im,x.re)/2,m=Math.sqrt(r);return{re:m*Math.cos(t),im:m*Math.sin(t)};},
+  exp:x=>{const e=Math.exp(x.re);return{re:e*Math.cos(x.im),im:e*Math.sin(x.im)};},
+  abs:x=>Math.hypot(x.re,x.im),
+  arg:x=>Math.atan2(x.im,x.re),
+};
+const cplx=(re,im=0)=>({re,im});
+
+// ladder impedance by continued fraction (Cauer-I folding of buildCLN_A)
+function zLadder(s,R,L,mode){
+  const elems=[];
+  const stages=[...new Set([...Object.keys(R),...Object.keys(L)].map(Number))].sort((x,y)=>x-y);
+  for(const k of stages){ if(k in R) elems.push({t:'R',v:cplx(R[k])}); if(k in L) elems.push({t:'L',v:C.mul(s,cplx(L[k]))}); }
+  let t=elems[elems.length-1].v;
+  for(let i=elems.length-2;i>=0;i--){
+    const e=elems[i];
+    t = e.t==='R' ? C.add(e.v,t) : C.inv(C.add(C.inv(e.v),C.inv(t)));
+  }
+  return t;
+}
+
+// ---------- Bessel I ratio I_n(z)/I_{n-1}(z) ----------
+function besselIRatio(n,z){
+  if (C.abs(z)<8){
+    return C.div(besselISeries(n,z),besselISeries(n-1,z));
+  }
+  // downward recurrence: r_k = I_k/I_{k-1} = 1/(2k/z + r_{k+1})
+  const K=Math.ceil(C.abs(z))+80+n;
+  let r=cplx(0);
+  for(let k=K;k>=n;k--){
+    r=C.inv(C.add(C.div(cplx(2*k),z),r));
+  }
+  return r;
+}
+function besselISeries(n,z){
+  // I_n(z) = sum_k (z/2)^(2k+n) / (k! Gamma(k+n+1))
+  let term=C.div(C.powInt(C.scale(z,0.5),n),cplx(factorial(n)));
+  let sum={...term};
+  const z24=C.scale(C.mul(z,z),0.25);
+  for(let k=1;k<200;k++){
+    term=C.scale(C.mul(term,z24),1/(k*(k+n)));
+    sum=C.add(sum,term);
+    if (C.abs(term)<1e-17*C.abs(sum)) break;
+  }
+  return sum;
+}
+C.powInt=(x,n)=>{ let r=cplx(1); for(let i=0;i<n;i++) r=C.mul(r,x); return r; };
+function factorial(n){ let f=1; for(let i=2;i<=n;i++) f*=i; return f; }
+
+// ratio rho = i_{n+1}(z)/i_n(z) of modified spherical Bessel i_n
+function sphIRatio(n,z){
+  if (C.abs(z)<8){
+    return C.div(sphISeries(n+1,z),sphISeries(n,z));
+  }
+  // downward recurrence: rho_{k-1} = 1/(rho_k + (2k+1)/z)
+  const K=Math.ceil(C.abs(z))+80+n;
+  let rho=cplx(1);
+  for(let k=K;k>=n+1;k--){
+    rho=C.inv(C.add(rho,C.div(cplx(2*k+1),z)));
+  }
+  return rho;
+}
+function sphISeries(n,z){
+  // i_n(z) = z^n/(2n+1)!! * sum_k (z^2/2)^k / (k! (2n+3)(2n+5)...(2n+2k+1))
+  let df=1; for(let i=1;i<=2*n+1;i+=2) df*=i;
+  let term=cplx(1), sum=cplx(1);
+  const z22=C.scale(C.mul(z,z),0.5);
+  for(let k=1;k<200;k++){
+    term=C.scale(C.mul(term,z22),1/(k*(2*n+2*k+1)));
+    sum=C.add(sum,term);
+    if (C.abs(term)<1e-17*C.abs(sum)) break;
+  }
+  return C.scale(C.mul(C.powInt(z,n),sum),1/df);
+}
+
+// exact impedance
+function zExact(s,modelKey,n,params){
+  const {a,sigma,mu}=params;
+  const gamma=C.sqrt(C.scale(s,mu*sigma)); // sqrt(s mu sigma)
+  const z=C.scale(gamma,a);
+  const gsig=C.scale(gamma,1/sigma);
+  if(modelKey==='planeE'||modelKey==='planeH'){
+    const e=C.exp(C.scale(z,-2));
+    const tanh=C.div(C.sub(cplx(1),e),C.add(cplx(1),e));
+    return modelKey==='planeE'? C.div(gsig,tanh) : C.mul(gsig,tanh);
+  }
+  if(modelKey==='cylE'){ const r=besselIRatio(1,z); return C.div(gsig,r); }
+  if(modelKey==='cylH'){ const r=besselIRatio(1,z); return C.mul(gsig,r); }
+  if(modelKey==='hn'){
+    const rn=besselIRatio(n,z), rn1=besselIRatio(n+1,z);
+    return C.scale(C.div(gsig,C.add(C.inv(rn),rn1)),2);
+  }
+  if(modelKey==='sph'){
+    // notebook: Z = a mu s jn(n, i z)/(i z jn(n-1, i z) - n jn(n, i z)), z=gamma a
+    //         = (gamma/sigma) i_n(z)/(i_{n+1}(z) + (n+1) i_n(z)/z)
+    const rho=sphIRatio(n,z);
+    const den=C.add(rho,C.div(cplx(n+1),z));
+    return C.div(gsig,den);
+  }
+  throw new Error('unknown model '+modelKey);
+}
+
+// associated Legendre P_n^m(x) and w = dP/dtheta with x=cos(theta)
+function legendreP(n,m,theta){
+  const x=Math.cos(theta), sx=Math.sin(theta);
+  // P_m^m
+  let pmm=1;
+  if(m>0){ let fact=1; for(let i=1;i<=m;i++){ pmm*=-(2*i-1)*sx; } }
+  if(n===m) return pmm;
+  let pm1=x*(2*m+1)*pmm;
+  if(n===m+1) return pm1;
+  let p=0;
+  for(let k=m+2;k<=n;k++){ p=(x*(2*k-1)*pm1-(k+m-1)*pmm)/(k-m); pmm=pm1; pm1=p; }
+  return p;
+}
+function legendreW(n,m,theta){ // dP_n^m(cos theta)/d theta, numeric (smooth in theta)
+  const h=1e-6;
+  return (legendreP(n,m,theta+h)-legendreP(n,m,theta-h))/(2*h);
+}
+
+if (typeof module!=='undefined') module.exports={MODELS,buildCLN,zLadder,zExact,pEval,legendreP,legendreW,C,cplx};
+
+</script>
+<script>
+'use strict';
+const MU0=4e-7*Math.PI;
+const $=id=>document.getElementById(id);
+const RED='#d62728', BLUE='#1f77b4';
+let state={};
+
+function readControls(){
+  const mk=$('model').value;
+  let n=parseInt($('nval').value), m=parseInt($('mval').value);
+  if(mk==='sph'){ // m <= n: rebuild m options as 0..n
+    const ms=$('mval');
+    m=Math.min(isNaN(m)?0:m,n);
+    ms.innerHTML=Array.from({length:n+1},(_,i)=>`<option value="${i}">${i}</option>`).join('');
+    ms.value=String(m);
+  }
+  const a=Math.pow(10,parseFloat($('aSlider').value))/100; // slider: log10(a[mm]) -> a[m]
+  const sigma=parseFloat($('sigmaSel').value);
+  const mur=Math.pow(10,parseFloat($('muSlider').value));
+  const nmax=parseInt($('nmaxSlider').value);
+  $('aVal').textContent=(a*1000).toPrecision(3)+' mm';
+  $('muVal').textContent='μr = '+mur.toPrecision(3);
+  $('nmaxVal').textContent='nmax = '+nmax;
+  $('ctlN').style.display=(mk==='hn'||mk==='sph')?'':'none';
+  $('ctlM').style.display=(mk==='sph')?'':'none';
+  return {mk,n,m,params:{a,sigma,mu:mur*MU0},nmax};
+}
+
+function fmt(x,d=4){
+  if(x===0) return '0';
+  const e=Math.floor(Math.log10(Math.abs(x)));
+  if(e>=-3&&e<5) return parseFloat(x.toPrecision(d)).toString();
+  return x.toExponential(d-2).replace('e','×10^');
+}
+
+function drawLadder(R,L,mode,nmax){
+  const elems=[];
+  for(let k=0;k<=nmax;k++){ if(k in R) elems.push({t:'R',k,v:R[k]}); if(k in L) elems.push({t:'L',k,v:L[k]}); }
+  const W=920,H=210, x0=70,x1=880, yTop=55,yBot=165;
+  const nR=elems.filter(e=>e.t==='R').length;
+  const dx=(x1-x0)/Math.max(nR,1);
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">`;
+  s+=`<line x1="20" y1="${yTop}" x2="${x1}" y2="${yTop}" stroke="#000" stroke-width="2.6"/>`;
+  s+=`<line x1="20" y1="${yBot}" x2="${x1}" y2="${yBot}" stroke="#000" stroke-width="2.6"/>`;
+  s+=`<text x="8" y="${yTop-8}" font-size="15">Z(s)</text>`;
+  s+=`<circle cx="20" cy="${yTop}" r="4" fill="#000"/><circle cx="20" cy="${yBot}" r="4" fill="#000"/>`;
+  let ri=0;
+  for(const e of elems){
+    if(e.t==='R'){
+      const cx=x0+dx*ri+dx/2;
+      s+=`<rect x="${cx-26}" y="${yTop-13}" width="52" height="26" fill="#fff" stroke="#000" stroke-width="2.2"/>`;
+      s+=`<text x="${cx}" y="${yTop+5}" text-anchor="middle" font-size="14">R${sub(e.k)}</text>`;
+      s+=`<text x="${cx}" y="${yTop-20}" text-anchor="middle" font-size="11.5" fill="#5a6270">${fmt(e.v,3)} Ω</text>`;
+      ri++;
+    } else {
+      const cx=x0+dx*ri; // shunt at node before next R (or at end)
+      s+=`<line x1="${cx}" y1="${yTop}" x2="${cx}" y2="${yTop+22}" stroke="#000" stroke-width="2.4"/>`;
+      s+=`<path d="M ${cx} ${yTop+22} q -11 9 0 18 q 11 9 0 18 q -11 9 0 18" fill="none" stroke="#000" stroke-width="2.4"/>`;
+      s+=`<line x1="${cx}" y1="${yTop+76}" x2="${cx}" y2="${yBot}" stroke="#000" stroke-width="2.4"/>`;
+      s+=`<circle cx="${cx}" cy="${yTop}" r="3.2" fill="#000"/><circle cx="${cx}" cy="${yBot}" r="3.2" fill="#000"/>`;
+      s+=`<text x="${cx+13}" y="${(yTop+yBot)/2+4}" font-size="14">L${sub(e.k)}</text>`;
+      s+=`<text x="${cx}" y="${yBot+18}" text-anchor="middle" font-size="11.5" fill="#5a6270">${fmt(e.v,3)} H</text>`;
+    }
+  }
+  s+='</svg>';
+  $('ladderSvg').innerHTML=s;
+}
+function sub(k){ return String(k).split('').map(d=>'₀₁₂₃₄₅₆₇₈₉'[+d]).join(''); }
+
+function drawTable(R,L,params,nmax){
+  const {a,sigma,mu}=params;
+  let h='<tr><th>段</th><th>R [Ω]</th><th>R·aσ</th><th>L [H]</th><th>aμ/L</th></tr>';
+  for(let k=0;k<=nmax;k++){
+    const r=k in R?R[k]:null, l=k in L?L[k]:null;
+    h+=`<tr><td>${k}</td><td>${r===null?'—':fmt(r,5)}</td><td>${r===null?'—':Math.round(r*a*sigma)}</td><td>${l===null?'—':fmt(l,5)}</td><td>${l===null?'—':Math.round(a*mu/l)}</td></tr>`;
+  }
+  $('rlTable').innerHTML=h;
+  const allPos=Object.values(R).every(v=>v>0)&&Object.values(L).every(v=>v>0);
+  $('passBadge').textContent=allPos?'全て正 ✓ passivity':'負の素子あり';
+}
+
+function setupCanvas(cv){
+  const ctx=cv.getContext('2d'); ctx.clearRect(0,0,cv.width,cv.height); return ctx;
+}
+function axes(ctx,x0,y0,w,h,xlabel,ylabel){
+  ctx.strokeStyle='#9aa3b2'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0,y0+h); ctx.lineTo(x0+w,y0+h); ctx.stroke();
+  ctx.fillStyle='#5a6270'; ctx.font='13px sans-serif';
+  ctx.fillText(xlabel,x0+w-60,y0+h+22);
+  ctx.save(); ctx.translate(16,y0+h/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center'; ctx.fillText(ylabel,0,0); ctx.restore();
+}
+
+function drawZ(mk,n,params,R,L,mode){
+  const cv=$('zCanvas'), ctx=setupCanvas(cv);
+  const {a,sigma,mu}=params;
+  const f0=1/(Math.PI*mu*sigma*a*a);
+  const N=240, fs=[], zl=[], ze=[];
+  let maxErr=0;
+  for(let i=0;i<N;i++){
+    const f=f0*Math.pow(10,-3+6*i/(N-1)); fs.push(f);
+    const s=cplx(0,2*Math.PI*f);
+    const a1=zLadder(s,R,L,mode), a2=zExact(s,mk,n,params);
+    zl.push(a1); ze.push(a2);
+    maxErr=Math.max(maxErr,Math.hypot(a1.re-a2.re,a1.im-a2.im)/Math.hypot(a2.re,a2.im));
+  }
+  $('zErr').textContent=maxErr.toExponential(2);
+  // |Z| panel
+  const x0=70,y0=26,w=800,h=240;
+  axes(ctx,x0,y0,w,h,'f [Hz]','|Z| [Ω]');
+  const lf=fs.map(f=>Math.log10(f));
+  const lz=ze.map(z=>Math.log10(Math.hypot(z.re,z.im)));
+  const lzl=zl.map(z=>Math.log10(Math.hypot(z.re,z.im)));
+  const zmin=Math.min(...lz,...lzl), zmax=Math.max(...lz,...lzl);
+  const X=f=>x0+w*(Math.log10(f)-lf[0])/(lf[N-1]-lf[0]);
+  const Y=v=>y0+h-(v-zmin)/(zmax-zmin)*h;
+  gridLog(ctx,x0,y0,w,h,lf[0],lf[N-1],zmin,zmax);
+  plotLine(ctx,fs.map((f,i)=>[X(f),Y(lz[i])]),'#333',2.2);
+  plotLine(ctx,fs.map((f,i)=>[X(f),Y(lzl[i])]),RED,1.6,[6,4]);
+  legend(ctx,x0+14,y0+16,[['厳密解','#333'],['ラダー近似',RED]]);
+  // phase panel
+  const y1=316,h1=190;
+  axes(ctx,x0,y1,w,h1,'f [Hz]','位相 [deg]');
+  const ph=ze.map(z=>Math.atan2(z.im,z.re)*180/Math.PI);
+  const phl=zl.map(z=>Math.atan2(z.im,z.re)*180/Math.PI);
+  const pmin=Math.min(0,...ph,...phl)-5, pmax=Math.max(95,...ph,...phl)+5;
+  const Yp=v=>y1+h1-(v-pmin)/(pmax-pmin)*h1;
+  ctx.strokeStyle='#e3e8f0';
+  for(const gv of [0,45,90]){ ctx.beginPath(); ctx.moveTo(x0,Yp(gv)); ctx.lineTo(x0+w,Yp(gv)); ctx.stroke(); ctx.fillStyle='#5a6270'; ctx.fillText(gv+'°',x0-34,Yp(gv)+4); }
+  plotLine(ctx,fs.map((f,i)=>[X(f),Yp(ph[i])]),'#333',2.2);
+  plotLine(ctx,fs.map((f,i)=>[X(f),Yp(phl[i])]),RED,1.6,[6,4]);
+  // f0 marker
+  ctx.strokeStyle='#b9c4d6'; ctx.setLineDash([3,4]);
+  ctx.beginPath(); ctx.moveTo(X(f0),y0); ctx.lineTo(X(f0),y0+h); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='#5a6270'; ctx.fillText('δ=a',X(f0)+4,y0+14);
+}
+function gridLog(ctx,x0,y0,w,h,lx0,lx1,ly0,ly1){
+  ctx.strokeStyle='#e9edf3'; ctx.fillStyle='#8a93a3'; ctx.font='11px sans-serif';
+  for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=x0+w*(e-lx0)/(lx1-lx0); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.fillText('10^'+e,x-12,y0+h+16); }
+  for(let e=Math.ceil(ly0);e<=ly1;e++){ const y=y0+h-(e-ly0)/(ly1-ly0)*h; ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x0+w,y); ctx.stroke(); ctx.fillText('10^'+e,x0-40,y+4); }
+}
+function plotLine(ctx,pts,color,lw,dash){
+  ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.setLineDash(dash||[]);
+  ctx.beginPath(); pts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke(); ctx.setLineDash([]);
+}
+function legend(ctx,x,y,items){
+  ctx.font='13px sans-serif';
+  items.forEach((it,i)=>{ ctx.strokeStyle=it[1]; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(x,y+i*20); ctx.lineTo(x+26,y+i*20); ctx.stroke(); ctx.fillStyle='#333'; ctx.fillText(it[0],x+32,y+i*20+4); });
+}
+
+function profMax(p){ let m=0; for(let i=0;i<=100;i++) m=Math.max(m,Math.abs(pEval(p,i/100))); return m||1; }
+function drawProfiles(mk,E,H){
+  const cv=$('profCanvas'), ctx=setupCanvas(cv);
+  const x0=70,y0=26,w=800,h=470;
+  axes(ctx,x0,y0,w,h,'ξ = r/a','正規化した場');
+  const X=xi=>x0+w*xi, Y=v=>y0+h/2-v*h/2*0.92;
+  ctx.strokeStyle='#e3e8f0'; ctx.beginPath(); ctx.moveTo(x0,Y(0)); ctx.lineTo(x0+w,Y(0)); ctx.stroke();
+  ctx.fillStyle='#8a93a3'; ctx.font='11px sans-serif';
+  for(const gx of [0,0.5,1]) ctx.fillText(gx.toString(),X(gx)-4,y0+h+16);
+  const shade=(base,i,n)=>{ const t=n<=1?0:i/(n-1); return mixColor(base, 0.35+0.65*t); };
+  const eKeys=Object.keys(E).map(Number).sort((a,b)=>a-b);
+  const hKeys=Object.keys(H).map(Number).sort((a,b)=>a-b);
+  eKeys.forEach((k,idx)=>{
+    const p=E[k], mx=profMax(p);
+    plotLine(ctx,Array.from({length:101},(_,i)=>[X(i/100),Y(pEval(p,i/100)/mx)]),shade(RED,idx,eKeys.length),2);
+    ctx.fillStyle=shade(RED,idx,eKeys.length); ctx.font='13px sans-serif';
+    ctx.fillText('E'+sub(k),X(1)+8,Y(pEval(p,1)/mx)+4);
+  });
+  hKeys.forEach((k,idx)=>{
+    const hv=H[k];
+    const comps=(mk==='hn'||mk==='sph')?[{p:hv.Ht,dash:[]},{p:hv.Hr,dash:[5,4]}]:[{p:hv,dash:[]}];
+    comps.forEach((c,ci)=>{
+      const mx=profMax(c.p);
+      plotLine(ctx,Array.from({length:101},(_,i)=>[X(i/100),Y(pEval(c.p,i/100)/mx)]),shade(BLUE,idx,hKeys.length),2,c.dash);
+      if(ci===0){ ctx.fillStyle=shade(BLUE,idx,hKeys.length); ctx.font='13px sans-serif'; ctx.fillText('H'+sub(k),X(1)+8,Y(pEval(c.p,1)/mx)+4); }
+    });
+  });
+  if(mk==='hn'||mk==='sph'){ ctx.fillStyle='#5a6270'; ctx.font='12px sans-serif'; ctx.fillText('実線: Hθ（球は Hθ、Hn は Hθ） 破線: Hr',x0+10,y0+16); }
+}
+function mixColor(hex,t){
+  const n=parseInt(hex.slice(1),16), r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  const f=c=>Math.round(255-(255-c)*t);
+  return `rgb(${f(r)},${f(g)},${f(b)})`;
+}
+
+// ---------- arrow diagrams (oblique views, mirroring plot_arrows) ----------
+function projector(cam){
+  const n=Math.hypot(...cam), c=cam.map(v=>v/n);
+  const f=c.map(v=>-v), up=[0,0,1];
+  let r=[f[1]*up[2]-f[2]*up[1], f[2]*up[0]-f[0]*up[2], f[0]*up[1]-f[1]*up[0]];
+  const rn=Math.hypot(...r); r=r.map(v=>v/rn);
+  const u=[r[1]*f[2]-r[2]*f[1], r[2]*f[0]-r[0]*f[2], r[0]*f[1]-r[1]*f[0]];
+  return {c, proj:P=>[P[0]*r[0]+P[1]*r[1]+P[2]*r[2], P[0]*u[0]+P[1]*u[1]+P[2]*u[2]],
+          depth:P=>P[0]*c[0]+P[1]*c[1]+P[2]*c[2]};
+}
+function camElevAzim(elevDeg,azimDeg){ // matplotlib view_init convention
+  const el=elevDeg*Math.PI/180, az=azimDeg*Math.PI/180;
+  return [Math.sin(az)*Math.cos(el), -Math.cos(az)*Math.cos(el), Math.sin(el)];
+}
+function arrow(ctx,x,y,dx,dy,color){
+  const L=Math.hypot(dx,dy); if(L<2) return;
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=1.8;
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+dx,y+dy); ctx.stroke();
+  const ang=Math.atan2(dy,dx), s=6;
+  ctx.beginPath(); ctx.moveTo(x+dx,y+dy);
+  ctx.lineTo(x+dx-s*Math.cos(ang-0.42),y+dy-s*Math.sin(ang-0.42));
+  ctx.lineTo(x+dx-s*Math.cos(ang+0.42),y+dy-s*Math.sin(ang+0.42));
+  ctx.closePath(); ctx.fill();
+}
+function polyline(ctx,pts,color,lw,dash){
+  ctx.strokeStyle=color; ctx.lineWidth=lw||1.2; ctx.setLineDash(dash||[]);
+  ctx.beginPath(); pts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke(); ctx.setLineDash([]);
+}
+// truncated Blues/Reds colormaps (matplotlib stops)
+const BLUES=[[247,251,255],[222,235,247],[198,219,239],[158,202,225],[107,174,214],[66,146,198],[33,113,181],[8,81,156],[8,48,107]];
+const REDS=[[255,245,240],[254,224,210],[252,187,161],[252,146,114],[251,106,74],[239,59,44],[203,24,29],[165,15,21],[103,0,13]];
+function cmapColor(stops,t){
+  t=Math.max(0,Math.min(1,t))*(stops.length-1);
+  const i=Math.min(stops.length-2,Math.floor(t)), f=t-i;
+  const c=stops[i].map((v,k)=>Math.round(v+(stops[i+1][k]-v)*f));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+
+function drawArrows(mk,n,m,E,H,eStage,hStage){
+  const cv=$('arrowCanvas'), ctx=setupCanvas(cv);
+  const eP=E[eStage], hV=H[hStage];
+  if(mk==='sph'){ drawSphereDisk(ctx,n,m,eP,hV,eStage,hStage); return; }
+  if(mk==='planeE'||mk==='planeH'){ drawPlane3D(ctx,mk,eP,hV,eStage,hStage); return; }
+  drawCylinder3D(ctx,mk,n,eP,hV,eStage,hStage);
+}
+
+// ---- sphere: meridian disk oblique view (mirrors _plot_arrows_disk) ----
+function drawSphereDisk(ctx,n,mm,eP,hV,eStage,hStage){
+  const CAM=[-0.55,-1.0,0.38];
+  const {c,proj}=projector(CAM);
+  const S=185; // px per unit (limits +-1.16)
+  const panels=[{cx:225,cy:300},{cx:660,cy:300}];
+  const toPx=(p,pan)=>[pan.cx+p[0]*S, pan.cy-p[1]*S];
+  ctx.fillStyle='#333'; ctx.font='17px sans-serif'; ctx.textAlign='center';
+  ctx.fillText(`Sphere H${n}${mm} mode: H${sub(hStage)} and E${sub(eStage)}`,460,34);
+  ctx.textAlign='left';
+  // polar mesh magnitudes
+  const nr=26, nph=72;
+  const HM=[], EM=[];
+  let hmax=0, emax=0;
+  for(let i=0;i<nr;i++){ HM.push([]); EM.push([]);
+    for(let j=0;j<=nph;j++){
+      const rho=i/(nr-1), phi=2*Math.PI*j/nph;
+      const DX=rho*Math.cos(phi), DZ=rho*Math.sin(phi);
+      const th=Math.atan2(Math.abs(DX),DZ);
+      const Hrv=pEval(hV.Hr,rho)*legendreP(n,mm,th);
+      const Htv=pEval(hV.Ht,rho)*legendreW(n,mm,th);
+      const Hrho=Hrv*Math.sin(th)+Htv*Math.cos(th);
+      const HZd=Hrv*Math.cos(th)-Htv*Math.sin(th);
+      const HXd=Hrho*Math.sign(DX);
+      const hm=Math.hypot(HXd,HZd); HM[i].push(hm); hmax=Math.max(hmax,hm);
+      const em=Math.abs(pEval(eP,rho)*legendreW(n,mm,th)); EM[i].push(em); emax=Math.max(emax,em);
+    }
+  }
+  hmax=hmax||1; emax=emax||1;
+  // crescent (far half of sphere peeking out)
+  const rim=[]; const NRIM=720;
+  for(let i=0;i<=NRIM;i++){ const t=2*Math.PI*i/NRIM; rim.push([Math.cos(t),0,Math.sin(t)]); }
+  const rimScr=rim.map(p=>proj(p));
+  const s=rim.map(p=>p[0]*c[0]+p[1]*c[1]+p[2]*c[2]);
+  const cross=[]; for(let i=0;i<NRIM;i++) if(s[i]*s[i+1]<0) cross.push(i);
+  const fsv=proj([0,1,0]);
+  const arcA=rimScr.slice(cross[0],cross[1]+1);
+  const arcB=rimScr.slice(cross[1]).concat(rimScr.slice(0,cross[0]+1));
+  const dotF=p=>p[0]*fsv[0]+p[1]*fsv[1];
+  const nearArc = dotF(arcA[Math.floor(arcA.length/2)])<dotF(arcB[Math.floor(arcB.length/2)])?arcA:arcB;
+  const A=nearArc[0], B=nearArc[nearArc.length-1];
+  const phA=Math.atan2(A[1],A[0]), phB=Math.atan2(B[1],B[0]);
+  const normAng=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+  const mkArc=(p0,p1)=>{ const pts=[]; for(let i=0;i<=200;i++){ const ph=p0+normAng(p1-p0)*i/200; pts.push([Math.cos(ph),Math.sin(ph)]); } return pts; };
+  let carc1=mkArc(phA,phB), carc2=mkArc(phB,phA);
+  let carc = dotF(carc1[100])>dotF(carc2[100])?carc1:carc2;
+  if(Math.hypot(carc[0][0]-B[0],carc[0][1]-B[1])>Math.hypot(carc[200][0]-B[0],carc[200][1]-B[1])) carc=carc.slice().reverse();
+  function crescentFill(pan){
+    const poly=nearArc.concat(carc).map(p=>toPx(p,pan));
+    ctx.fillStyle='rgba(128,128,128,0.13)';
+    ctx.beginPath(); poly.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); ctx.fill();
+  }
+  function frameLines(pan){
+    polyline(ctx,carc.map(p=>toPx(p,pan)),'#595959',1.3);
+    const rimPts=[]; for(let i=0;i<=160;i++){ const t=2*Math.PI*i/160; rimPts.push(toPx(proj([Math.cos(t),0,Math.sin(t)]),pan)); }
+    polyline(ctx,rimPts,'#000',1.1);
+    for(const [P0,P1] of [[[-1,0,0],[1,0,0]],[[0,0,-1],[0,0,1]]]){
+      polyline(ctx,[toPx(proj(P0),pan),toPx(proj(P1),pan)],'#404040',0.9,[4,2]);
+    }
+    ctx.fillStyle='#404040'; ctx.font='12px sans-serif';
+    const pz=toPx(proj([0,0,1.08]),pan); ctx.fillText('z',pz[0]+3,pz[1]);
+    const px=toPx(proj([1.08,0,0]),pan); ctx.fillText('x',px[0]+3,px[1]);
+  }
+  function meshFill(pan,M,mx,stops,frac){
+    for(let i=0;i<nr-1;i++) for(let j=0;j<nph;j++){
+      const corners=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([ii,jj])=>{
+        const rho=ii/(nr-1), phi=2*Math.PI*jj/nph;
+        return toPx(proj([rho*Math.cos(phi),0,rho*Math.sin(phi)]),pan);
+      });
+      const v=(M[i][j]+M[i+1][j]+M[i+1][j+1]+M[i][j+1])/4/mx;
+      ctx.fillStyle=cmapColor(stops,v*frac);
+      ctx.beginPath(); corners.forEach((p,k)=> k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); ctx.fill();
+    }
+  }
+  function colorbar(pan,stops,frac,label){
+    const x=pan.cx+195, y=pan.cy-95, h=190, w=14;
+    for(let i=0;i<h;i++){ ctx.fillStyle=cmapColor(stops,(1-i/h)*frac); ctx.fillRect(x,y+i,w,1.5); }
+    ctx.strokeStyle='#888'; ctx.strokeRect(x,y,w,h);
+    ctx.fillStyle='#333'; ctx.font='11px sans-serif';
+    ctx.fillText('1',x+w+4,y+10); ctx.fillText('0',x+w+4,y+h);
+    ctx.save(); ctx.translate(x+w+30,y+h/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center'; ctx.fillText(label,0,0); ctx.restore();
+  }
+  // left: H
+  crescentFill(panels[0]); meshFill(panels[0],HM,hmax,BLUES,0.75); frameLines(panels[0]);
+  for(let x=-0.85;x<=0.851;x+=0.17) for(let z=-0.85;z<=0.851;z+=0.17){
+    const r=Math.hypot(x,z); if(r<0.06||r>0.93) continue;
+    const th=Math.atan2(Math.abs(x),z);
+    const cmf=x>=0?1:Math.pow(-1,mm);
+    const a1=pEval(hV.Hr,r)*legendreP(n,mm,th)*cmf;
+    const a2=pEval(hV.Ht,r)*legendreW(n,mm,th)*cmf;
+    const hr=a1*Math.sin(th)+a2*Math.cos(th);
+    const hz=a1*Math.cos(th)-a2*Math.sin(th);
+    const hx=hr*(x>0?1:x<0?-1:0);
+    const mg=Math.hypot(hx,hz); if(mg/hmax<0.06) continue;
+    const p0=toPx(proj([x,0,z]),panels[0]);
+    const p1=toPx(proj([x+hx/mg*0.15,0,z+hz/mg*0.15]),panels[0]);
+    arrow(ctx,p0[0],p0[1],p1[0]-p0[0],p1[1]-p0[1],'#08306b');
+  }
+  ctx.fillStyle=BLUE; ctx.font='15px sans-serif'; ctx.textAlign='center';
+  ctx.fillText(`H${sub(hStage)}: meridian plane`,panels[0].cx,panels[0].cy-225);
+  colorbar(panels[0],BLUES,0.75,'|H|/|H|max');
+  // right: E
+  crescentFill(panels[1]); meshFill(panels[1],EM,emax,REDS,0.70); frameLines(panels[1]);
+  for(let x=-0.85;x<=0.851;x+=0.17) for(let z=-0.85;z<=0.851;z+=0.17){
+    const r=Math.hypot(x,z); if(r<0.06||r>0.93) continue;
+    const th=Math.atan2(Math.abs(x),z);
+    const Ev=pEval(eP,r)*legendreW(n,mm,th)*(x>=0?1:-Math.pow(-1,mm));
+    if(Math.abs(Ev)/emax<0.06) continue;
+    const p0=toPx(proj([x,0,z]),panels[1]);
+    const p1=toPx(proj([x,Ev>0?0.30:-0.30,z]),panels[1]);
+    arrow(ctx,p0[0],p0[1],p1[0]-p0[0],p1[1]-p0[1],'#67000d');
+  }
+  ctx.fillStyle=RED; ctx.font='15px sans-serif';
+  ctx.fillText(`E${sub(eStage)}: meridian plane`,panels[1].cx,panels[1].cy-225);
+  colorbar(panels[1],REDS,0.70,'|E|/|E|max');
+  ctx.textAlign='left';
+}
+
+// ---- shared two-panel helpers (sphere style) ----
+function drawColorbar(ctx,cx,cy,stops,frac,label){
+  const x=cx+195, y=cy-95, h=190, w=14;
+  for(let i=0;i<h;i++){ ctx.fillStyle=cmapColor(stops,(1-i/h)*frac); ctx.fillRect(x,y+i,w,1.5); }
+  ctx.strokeStyle='#888'; ctx.strokeRect(x,y,w,h);
+  ctx.fillStyle='#333'; ctx.font='11px sans-serif';
+  ctx.fillText('1',x+w+4,y+10); ctx.fillText('0',x+w+4,y+h);
+  ctx.save(); ctx.translate(x+w+30,y+h/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center'; ctx.fillText(label,0,0); ctx.restore();
+}
+function panelTitles(ctx,panels,hStage,eStage,sub1,sub2){
+  ctx.font='15px sans-serif'; ctx.textAlign='center';
+  ctx.fillStyle=BLUE; ctx.fillText(`H${sub(hStage)}: ${sub1}`,panels[0].cx,panels[0].cy-225);
+  ctx.fillStyle=RED; ctx.fillText(`E${sub(eStage)}: ${sub2}`,panels[1].cx,panels[1].cy-225);
+  ctx.textAlign='left';
+}
+
+// ---- cylinder: two-panel cross-section disk, oblique view (sphere style) ----
+function drawCylinder3D(ctx,mk,n,eP,hV,eStage,hStage){
+  const {proj,depth}=projector(camElevAzim(56,-55));
+  const S=150;
+  const panels=[{cx:225,cy:300},{cx:660,cy:300}];
+  const hCyl=1.8, zm=hCyl/2;
+  const toPx=(p,pan)=>{ const s=proj(p); return [pan.cx+s[0]*S, pan.cy-(s[1]-0.503)*S]; };
+  ctx.fillStyle='#333'; ctx.font='17px sans-serif'; ctx.textAlign='center';
+  const title = mk==='hn'?`Cylinder Hn mode (n=${n}): H${sub(hStage)} and E${sub(eStage)}`
+    :`Cylinder ${mk==='cylE'?'E':'H'} mode: H${sub(hStage)} and E${sub(eStage)}`;
+  ctx.fillText(title,460,34); ctx.textAlign='left';
+  // magnitudes on the cross-section disk
+  const nr=26, nph=72;
+  const HM=[], EM=[]; let hmax=0, emax=0;
+  const hMag=(r,th)=>{
+    if(mk==='hn') return Math.hypot(pEval(hV.Hr,r)*Math.sin(n*th), pEval(hV.Ht,r)*Math.cos(n*th));
+    return Math.abs(pEval(hV,r));
+  };
+  const eMag=(r,th)=>{
+    if(mk==='hn') return Math.abs(pEval(eP,r)*Math.cos(n*th));
+    return Math.abs(pEval(eP,r));
+  };
+  for(let i=0;i<nr;i++){ HM.push([]); EM.push([]);
+    for(let j=0;j<=nph;j++){
+      const r=i/(nr-1), th=2*Math.PI*j/nph;
+      const hm=hMag(r,th); HM[i].push(hm); hmax=Math.max(hmax,hm);
+      const em=eMag(r,th); EM[i].push(em); emax=Math.max(emax,em);
+    }
+  }
+  hmax=hmax||1; emax=emax||1;
+  const rimAt=(z,nn)=>{ const pts=[]; for(let i=0;i<=nn;i++){ const t=2*Math.PI*i/nn; pts.push([Math.cos(t),Math.sin(t),z]); } return pts; };
+  function cylFrame(pan){
+    const sil=[];
+    for(let i=0;i<=60;i++){ const t=2*Math.PI*i/60; sil.push(toPx([Math.cos(t),Math.sin(t),hCyl],pan)); }
+    for(let i=60;i>=0;i--){ const t=2*Math.PI*i/60; sil.push(toPx([Math.cos(t),Math.sin(t),0],pan)); }
+    ctx.fillStyle='rgba(128,128,128,0.10)';
+    ctx.beginPath(); sil.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); ctx.fill();
+    let tL=0,tR=0,minX=1e9,maxX=-1e9;
+    for(let i=0;i<=720;i++){ const t=2*Math.PI*i/720; const px=toPx([Math.cos(t),Math.sin(t),zm],pan)[0]; if(px<minX){minX=px;tL=t;} if(px>maxX){maxX=px;tR=t;} }
+    polyline(ctx,[toPx([Math.cos(tL),Math.sin(tL),0],pan),toPx([Math.cos(tL),Math.sin(tL),hCyl],pan)],'#8a93a3',1.0);
+    polyline(ctx,[toPx([Math.cos(tR),Math.sin(tR),0],pan),toPx([Math.cos(tR),Math.sin(tR),hCyl],pan)],'#8a93a3',1.0);
+    for(const z of [0,hCyl]){
+      const pts=rimAt(z,72);
+      for(let i=0;i<72;i++){
+        const near=(depth(pts[i])+depth(pts[i+1]))/2>0;
+        polyline(ctx,[toPx(pts[i],pan),toPx(pts[i+1],pan)], near?'#8a93a3':'#ccd3de',1.0);
+      }
+    }
+    polyline(ctx,[toPx([0,0,0],pan),toPx([0,0,hCyl],pan)],'#8a93a3',0.9,[2,3]);
+    ctx.fillStyle='#5a6270'; ctx.font='12px sans-serif';
+    const pz=toPx([0,0,hCyl+0.12],pan); ctx.fillText('z',pz[0]+3,pz[1]);
+    const px=toPx([1.18,0,zm],pan); ctx.fillText('x',px[0]+3,px[1]);
+    const py=toPx([0,1.18,zm],pan); ctx.fillText('y',py[0]+3,py[1]);
+  }
+  function diskMesh(pan,M,mx,stops,frac){
+    for(let i=0;i<nr-1;i++) for(let j=0;j<nph;j++){
+      const corners=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([ii,jj])=>{
+        const r=ii/(nr-1), th=2*Math.PI*jj/nph;
+        return toPx([r*Math.cos(th),r*Math.sin(th),zm],pan);
+      });
+      const v=(M[i][j]+M[i+1][j]+M[i+1][j+1]+M[i][j+1])/4/mx;
+      ctx.fillStyle=cmapColor(stops,v*frac);
+      ctx.beginPath(); corners.forEach((p,k)=> k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); ctx.fill();
+    }
+    polyline(ctx,rimAt(zm,96).map(p=>toPx(p,pan)),'#000',1.1);
+  }
+  // unit arrows on a Cartesian grid over the disk
+  function diskArrows(pan,kind){
+    for(let x=-0.85;x<=0.851;x+=0.17) for(let y=-0.85;y<=0.851;y+=0.17){
+      const r=Math.hypot(x,y); if(r<0.06||r>0.93) continue;
+      const th=Math.atan2(y,x);
+      let p1=null;
+      if(kind==='H'){
+        if(mk==='hn'){
+          const Hr=pEval(hV.Hr,r)*Math.sin(n*th), Ht=pEval(hV.Ht,r)*Math.cos(n*th);
+          const Hx=Hr*Math.cos(th)-Ht*Math.sin(th), Hy=Hr*Math.sin(th)+Ht*Math.cos(th);
+          const mg=Math.hypot(Hx,Hy); if(mg/hmax<0.06) continue;
+          p1=[x+Hx/mg*0.15, y+Hy/mg*0.15, zm];
+        } else if(hStage%2===0){ // axial
+          const v=pEval(hV,r)/hmax; if(Math.abs(v)<0.06) continue;
+          p1=[x,y,zm+(v>0?0.30:-0.30)];
+        } else { // azimuthal
+          const v=pEval(hV,r)/hmax; if(Math.abs(v)<0.06) continue;
+          const s=v>0?1:-1;
+          p1=[x-Math.sin(th)*s*0.15, y+Math.cos(th)*s*0.15, zm];
+        }
+      } else {
+        if(mk==='hn'){
+          const v=pEval(eP,r)*Math.cos(n*th)/emax; if(Math.abs(v)<0.06) continue;
+          p1=[x,y,zm+(v>0?0.30:-0.30)];
+        } else if(eStage%2===0){ // axial
+          const v=pEval(eP,r)/emax; if(Math.abs(v)<0.06) continue;
+          p1=[x,y,zm+(v>0?0.30:-0.30)];
+        } else { // azimuthal
+          const v=pEval(eP,r)/emax; if(Math.abs(v)<0.06) continue;
+          const s=v>0?1:-1;
+          p1=[x-Math.sin(th)*s*0.15, y+Math.cos(th)*s*0.15, zm];
+        }
+      }
+      const p0=toPx([x,y,zm],pan), q1=toPx(p1,pan);
+      arrow(ctx,p0[0],p0[1],q1[0]-p0[0],q1[1]-p0[1], kind==='H'?'#08306b':'#67000d');
+    }
+  }
+  cylFrame(panels[0]); diskMesh(panels[0],HM,hmax,BLUES,0.75); diskArrows(panels[0],'H');
+  cylFrame(panels[1]); diskMesh(panels[1],EM,emax,REDS,0.70); diskArrows(panels[1],'E');
+  panelTitles(ctx,panels,hStage,eStage,'cross section','cross section');
+  drawColorbar(ctx,panels[0].cx,panels[0].cy,BLUES,0.75,'|H|/|H|max');
+  drawColorbar(ctx,panels[1].cx,panels[1].cy,REDS,0.70,'|E|/|E|max');
+}
+
+// ---- plane: two-panel x-z cross section, oblique view (sphere style) ----
+function drawPlane3D(ctx,mk,eP,hV,eStage,hStage){
+  const {proj,depth}=projector([-0.55,-1.0,0.38]);
+  const S=140;
+  const panels=[{cx:225,cy:300},{cx:660,cy:300}];
+  const xr=[-1,1], yr=[-1.2,1.2], zr=[-0.9,0.9];
+  const toPx=(p,pan)=>{ const s=proj(p); return [pan.cx+s[0]*S, pan.cy-s[1]*S]; };
+  ctx.fillStyle='#333'; ctx.font='17px sans-serif'; ctx.textAlign='center';
+  ctx.fillText(`Plane ${mk==='planeE'?'E':'H'} mode: H${sub(hStage)} and E${sub(eStage)}`,460,34);
+  ctx.textAlign='left';
+  const hMax=profMax(hV), eMax=profMax(eP);
+  function slabFrame(pan){
+    const faces=xr.map(xv=>({xv,d:depth([xv,0,0])})).sort((a,b)=>a.d-b.d);
+    for(const f of faces){
+      const quad=[[f.xv,yr[0],zr[0]],[f.xv,yr[1],zr[0]],[f.xv,yr[1],zr[1]],[f.xv,yr[0],zr[1]]].map(p=>toPx(p,pan));
+      ctx.fillStyle='rgba(128,128,128,0.10)';
+      ctx.beginPath(); quad.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); ctx.fill();
+    }
+    const edges=[];
+    for(const sx of xr){ for(const sy of yr) edges.push([[sx,sy,zr[0]],[sx,sy,zr[1]]]); for(const sz of zr) edges.push([[sx,yr[0],sz],[sx,yr[1],sz]]); }
+    for(const sy of yr) for(const sz of zr) edges.push([[xr[0],sy,sz],[xr[1],sy,sz]]);
+    for(const e of edges) polyline(ctx,e.map(p=>toPx(p,pan)),'#8a93a3',0.9);
+  }
+  function slabMesh(pan,g,mx,stops,frac){
+    const nx=26, nz=19;
+    for(let i=0;i<nx-1;i++) for(let j=0;j<nz-1;j++){
+      const corners=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([ii,jj])=>{
+        const x=xr[0]+(xr[1]-xr[0])*ii/(nx-1), z=zr[0]+(zr[1]-zr[0])*jj/(nz-1);
+        return toPx([x,0,z],pan);
+      });
+      const xm=xr[0]+(xr[1]-xr[0])*(i+0.5)/(nx-1);
+      const v=Math.abs(pEval(g,Math.abs(xm)))/mx;
+      ctx.fillStyle=cmapColor(stops,v*frac);
+      ctx.beginPath(); corners.forEach((p,k)=> k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); ctx.fill();
+    }
+    // domain border + centre line
+    const rect=[[xr[0],0,zr[0]],[xr[1],0,zr[0]],[xr[1],0,zr[1]],[xr[0],0,zr[1]],[xr[0],0,zr[0]]].map(p=>toPx(p,pan));
+    polyline(ctx,rect,'#000',1.1);
+    polyline(ctx,[toPx([0,0,zr[0]],pan),toPx([0,0,zr[1]],pan)],'#404040',0.9,[4,2]);
+    ctx.fillStyle='#404040'; ctx.font='12px sans-serif';
+    const pz=toPx([0,0,1.02],pan); ctx.fillText('z',pz[0]+3,pz[1]);
+    const px=toPx([1.1,0,0],pan); ctx.fillText('x',px[0]+3,px[1]);
+  }
+  function slabArrows(pan,g,mx,stage,color){
+    const zDir = stage%2===0; // even stage: z direction, odd: y direction
+    for(let x=-0.85;x<=0.851;x+=0.17) for(let z=-0.72;z<=0.721;z+=0.18){
+      let p1;
+      if(zDir){
+        const v=pEval(g,Math.abs(x))/mx; if(Math.abs(v)<0.06) continue;
+        p1=[x,0,z+(v>0?0.15:-0.15)];
+      } else {
+        if(x===0) continue;
+        const v=pEval(g,Math.abs(x))/mx*(x>0?1:-1); if(Math.abs(v)<0.06) continue;
+        p1=[x, v>0?0.30:-0.30, z];
+      }
+      const p0=toPx([x,0,z],pan), q1=toPx(p1,pan);
+      arrow(ctx,p0[0],p0[1],q1[0]-p0[0],q1[1]-p0[1],color);
+    }
+  }
+  slabFrame(panels[0]); slabMesh(panels[0],hV,hMax,BLUES,0.75); slabArrows(panels[0],hV,hMax,hStage,'#08306b');
+  slabFrame(panels[1]); slabMesh(panels[1],eP,eMax,REDS,0.70); slabArrows(panels[1],eP,eMax,eStage,'#67000d');
+  panelTitles(ctx,panels,hStage,eStage,'x-z plane','x-z plane');
+  drawColorbar(ctx,panels[0].cx,panels[0].cy,BLUES,0.75,'|H|/|H|max');
+  drawColorbar(ctx,panels[1].cx,panels[1].cy,REDS,0.70,'|E|/|E|max');
+}
+
+function polyText(p){
+  const mx=profMax(p);
+  const terms=[];
+  p.forEach((c,i)=>{
+    const v=c/mx; if(Math.abs(v)<0.0005) return;
+    const coef=Math.abs(v).toPrecision(3).replace(/\.?0+$/,'');
+    const xi=i===0?'':(i===1?'ξ':'ξ'+sup(i));
+    terms.push({neg:v<0,txt:(i===0||Math.abs(Math.abs(v)-1)>0.0005?coef:'')+xi});
+  });
+  if(!terms.length) return '0';
+  return terms.map((t,i)=> (i===0?(t.neg?'−':''):(t.neg?' − ':' + '))+t.txt).join('');
+}
+function sup(k){ return String(k).split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[+d]).join(''); }
+function drawFormulas(mk,n,m,E,H,eStage,hStage){
+  const eP=E[eStage], hV=H[hStage];
+  let h='';
+  if(mk==='hn'){
+    h+=`<div class="formula"><span class="e">E${sub(eStage)}: E_z = (${polyText(eP)}) cos(${n}θ)</span></div>`;
+    h+=`<div class="formula"><span class="h">H${sub(hStage)}: H_r = (${polyText(hV.Hr)}) sin(${n}θ),&nbsp; H_θ = (${polyText(hV.Ht)}) cos(${n}θ)</span></div>`;
+  } else if(mk==='sph'){
+    const Pl=`P${sub(n)}${m?sup(m):''}(cosθ)`, wl=m?`w${sub(m)}(θ)`:'w(θ)';
+    h+=`<div class="formula"><span class="h">H${sub(hStage)}: H_r = (${polyText(hV.Hr)}) ${Pl},&nbsp; H_θ = (${polyText(hV.Ht)}) ${wl}</span></div>`;
+    h+=`<div class="formula"><span class="e">E${sub(eStage)}: E_φ = (${polyText(eP)}) ${wl}${m?` cos(${m}φ)`:''}</span></div>`;
+  } else {
+    h+=`<div class="formula"><span class="e">E${sub(eStage)}(ξ) = ${polyText(eP)}</span></div>`;
+    h+=`<div class="formula"><span class="h">H${sub(hStage)}(ξ) = ${polyText(hV)}</span></div>`;
+  }
+  h+='<div class="note">ξ = r/a（平面は x/a）。各分布は最大値 1 に正規化した形です。</div>';
+  $('formulas').innerHTML=h;
+}
+
+function fillStageSelects(E,H,mode){
+  const eKeys=Object.keys(E).map(Number).sort((a,b)=>a-b);
+  const hKeys=Object.keys(H).map(Number).sort((a,b)=>a-b);
+  const es=$('eStage'), hs=$('hStage');
+  const prevE=es.value, prevH=hs.value;
+  es.innerHTML=eKeys.map(k=>`<option value="${k}">E${sub(k)}</option>`).join('');
+  hs.innerHTML=hKeys.map(k=>`<option value="${k}">H${sub(k)}</option>`).join('');
+  es.value=(prevE!==''&&eKeys.includes(+prevE))?prevE:eKeys[0];
+  hs.value=(prevH!==''&&hKeys.includes(+prevH))?prevH:hKeys[0];
+}
+
+function update(){
+  const {mk,n,m,params,nmax}=readControls();
+  const {E,H,R,L}=buildCLN(mk,n,params,nmax);
+  state={mk,n,m,params,nmax,E,H,R,L};
+  drawLadder(R,L,MODELS[mk].mode,nmax);
+  drawTable(R,L,params,nmax);
+  drawZ(mk,n,params,R,L,MODELS[mk].mode);
+  drawProfiles(mk,E,H);
+  fillStageSelects(E,H,MODELS[mk].mode);
+  drawArrows(mk,n,m,E,H,+$('eStage').value,+$('hStage').value);
+  drawFormulas(mk,n,m,E,H,+$('eStage').value,+$('hStage').value);
+}
+function updateArrows(){
+  const {mk,n,m,E,H}=state;
+  drawArrows(mk,n,m,E,H,+$('eStage').value,+$('hStage').value);
+  drawFormulas(mk,n,m,E,H,+$('eStage').value,+$('hStage').value);
+}
+['model','nval','mval','aSlider','sigmaSel','muSlider','nmaxSlider'].forEach(id=>$(id).addEventListener('input',update));
+$('eStage').addEventListener('input',updateArrows);
+$('hStage').addEventListener('input',updateArrows);
+update();
+</script>
+</body>
+</html>
