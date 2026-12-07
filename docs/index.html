@@ -492,9 +492,9 @@ function setupCanvas(cv){
   const ctx=cv.getContext('2d'); ctx.clearRect(0,0,cv.width,cv.height); return ctx;
 }
 function axes(ctx,x0,y0,w,h,xlabel,ylabel){
-  ctx.strokeStyle='#9aa3b2'; ctx.lineWidth=1;
+  ctx.strokeStyle='#7c8698'; ctx.lineWidth=1.6;
   ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0,y0+h); ctx.lineTo(x0+w,y0+h); ctx.stroke();
-  ctx.fillStyle='#5a6270'; ctx.font='13px sans-serif';
+  ctx.fillStyle='#454e5e'; ctx.font='bold 14px sans-serif';
   ctx.fillText(xlabel,x0+w-60,y0+h+22);
   ctx.save(); ctx.translate(16,y0+h/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center'; ctx.fillText(ylabel,0,0); ctx.restore();
 }
@@ -523,8 +523,8 @@ function drawZ(mk,n,params,R,L,mode){
   const X=f=>x0+w*(Math.log10(f)-lf[0])/(lf[N-1]-lf[0]);
   const Y=v=>y0+h-(v-zmin)/(zmax-zmin)*h;
   gridLog(ctx,x0,y0,w,h,lf[0],lf[N-1],zmin,zmax);
-  plotLine(ctx,fs.map((f,i)=>[X(f),Y(lz[i])]),'#333',2.2);
-  plotLine(ctx,fs.map((f,i)=>[X(f),Y(lzl[i])]),RED,1.6,[6,4]);
+  plotLine(ctx,fs.map((f,i)=>[X(f),Y(lz[i])]),'#222',3.4);
+  plotLine(ctx,fs.map((f,i)=>[X(f),Y(lzl[i])]),RED,3.0,[9,5]);
   legend(ctx,x0+14,y0+16,[['厳密解','#333'],['ラダー近似',RED]]);
   // phase panel
   const y1=316,h1=190;
@@ -533,17 +533,17 @@ function drawZ(mk,n,params,R,L,mode){
   const phl=zl.map(z=>Math.atan2(z.im,z.re)*180/Math.PI);
   const pmin=Math.min(0,...ph,...phl)-5, pmax=Math.max(95,...ph,...phl)+5;
   const Yp=v=>y1+h1-(v-pmin)/(pmax-pmin)*h1;
-  ctx.strokeStyle='#e3e8f0';
-  for(const gv of [0,45,90]){ ctx.beginPath(); ctx.moveTo(x0,Yp(gv)); ctx.lineTo(x0+w,Yp(gv)); ctx.stroke(); ctx.fillStyle='#5a6270'; ctx.fillText(gv+'°',x0-34,Yp(gv)+4); }
-  plotLine(ctx,fs.map((f,i)=>[X(f),Yp(ph[i])]),'#333',2.2);
-  plotLine(ctx,fs.map((f,i)=>[X(f),Yp(phl[i])]),RED,1.6,[6,4]);
+  ctx.strokeStyle='#d5dce8'; ctx.lineWidth=1.2; ctx.font='12px sans-serif';
+  for(const gv of [0,45,90]){ ctx.beginPath(); ctx.moveTo(x0,Yp(gv)); ctx.lineTo(x0+w,Yp(gv)); ctx.stroke(); ctx.fillStyle='#454e5e'; ctx.fillText(gv+'°',x0-34,Yp(gv)+4); }
+  plotLine(ctx,fs.map((f,i)=>[X(f),Yp(ph[i])]),'#222',3.4);
+  plotLine(ctx,fs.map((f,i)=>[X(f),Yp(phl[i])]),RED,3.0,[9,5]);
   // f0 marker
-  ctx.strokeStyle='#b9c4d6'; ctx.setLineDash([3,4]);
+  ctx.strokeStyle='#9fb0cc'; ctx.lineWidth=1.6; ctx.setLineDash([4,4]);
   ctx.beginPath(); ctx.moveTo(X(f0),y0); ctx.lineTo(X(f0),y0+h); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle='#5a6270'; ctx.fillText('δ=a',X(f0)+4,y0+14);
+  ctx.fillStyle='#454e5e'; ctx.font='12px sans-serif'; ctx.fillText('δ=a',X(f0)+5,y0+16);
 }
 function gridLog(ctx,x0,y0,w,h,lx0,lx1,ly0,ly1){
-  ctx.strokeStyle='#e9edf3'; ctx.fillStyle='#8a93a3'; ctx.font='11px sans-serif';
+  ctx.strokeStyle='#e2e8f2'; ctx.lineWidth=1.2; ctx.fillStyle='#6b7686'; ctx.font='12px sans-serif';
   for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=x0+w*(e-lx0)/(lx1-lx0); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.fillText('10^'+e,x-12,y0+h+16); }
   for(let e=Math.ceil(ly0);e<=ly1;e++){ const y=y0+h-(e-ly0)/(ly1-ly0)*h; ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x0+w,y); ctx.stroke(); ctx.fillText('10^'+e,x0-40,y+4); }
 }
@@ -552,8 +552,8 @@ function plotLine(ctx,pts,color,lw,dash){
   ctx.beginPath(); pts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke(); ctx.setLineDash([]);
 }
 function legend(ctx,x,y,items){
-  ctx.font='13px sans-serif';
-  items.forEach((it,i)=>{ ctx.strokeStyle=it[1]; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(x,y+i*20); ctx.lineTo(x+26,y+i*20); ctx.stroke(); ctx.fillStyle='#333'; ctx.fillText(it[0],x+32,y+i*20+4); });
+  ctx.font='14px sans-serif';
+  items.forEach((it,i)=>{ ctx.strokeStyle=it[1]; ctx.lineWidth=3.2; ctx.beginPath(); ctx.moveTo(x,y+i*22); ctx.lineTo(x+28,y+i*22); ctx.stroke(); ctx.fillStyle='#333'; ctx.fillText(it[0],x+34,y+i*22+5); });
 }
 
 function profMax(p){ let m=0; for(let i=0;i<=100;i++) m=Math.max(m,Math.abs(pEval(p,i/100))); return m||1; }
