@@ -143,6 +143,7 @@
     <canvas id="femCanvas" width="920" height="430"></canvas>
     <table id="femTable"></table>
     <canvas id="femZCanvas" width="760" height="340"></canvas>
+    <canvas id="femErrCanvas" width="760" height="300"></canvas>
     <p class="note"><span data-i18n="femErrLabel">最大相対誤差（表示範囲）</span>: <span class="err" id="femErr"></span></p>
     <p class="note"><a href="cln_fem_demo.py" download data-i18n="femDownload">Python 実行ファイル（cln_fem_demo.py）をダウンロード</a></p>
   </div>
@@ -1361,6 +1362,29 @@ function femDrawTable(R,L,ana,params,nmax){
   }
   $('femTable').innerHTML=h;
 }
+
+function femDrawErr(pts,lx0,lx1){
+  const cv=$('femErrCanvas'); if(!cv) return;
+  const ctx=setupCanvas(cv);
+  const x0=64,y0=18,w=cv.width-90,h=cv.height-56;
+  // relative errors in %
+  const ep=pts.map(p=>[p[0],Math.abs(p[1]-p[2])/p[2]*100,p[3]===null?null:Math.abs(p[3]-p[2])/p[2]*100]);
+  let lo=Infinity,hi=-Infinity;
+  for(const p of ep){ for(const v of [p[1],p[2]]){ if(v!==null&&v>0){ lo=Math.min(lo,Math.log10(v)); hi=Math.max(hi,Math.log10(v)); } } }
+  lo=Math.floor(lo); hi=Math.ceil(hi); if(hi-lo<2) hi=lo+2;
+  const X=f=>x0+w*(Math.log10(f)-lx0)/(lx1-lx0), Y=v=>y0+h*(hi-Math.log10(Math.max(v,Math.pow(10,lo))))/(hi-lo);
+  axes(ctx,x0,y0,w,h,'f [Hz]',t('femRelErr')+' [%]');
+  ctx.font='12px sans-serif'; ctx.fillStyle='#1c2430';
+  for(let e=lo;e<=hi;e++){ ctx.fillText('10'+sup(e<0?'-':'')+(e<0?sup(-e):sup(e)),x0-34,Y(Math.pow(10,e))+4);
+    ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x0,Y(Math.pow(10,e))); ctx.lineTo(x0+w,Y(Math.pow(10,e))); ctx.stroke(); }
+  const plotE=(idx,color,dash,lw)=>{ ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.setLineDash(dash); ctx.beginPath(); let started=false;
+    for(const p of ep){ if(p[idx]===null) continue; const px=X(p[0]),py=Y(p[idx]); started?ctx.lineTo(px,py):ctx.moveTo(px,py); started=true; } ctx.stroke(); ctx.setLineDash([]); };
+  plotE(1,RED,[10,6],3.0);
+  const leg=[[t('ladderApprox')+' (FEM)',RED,[10,6]]];
+  if(femState.s0){ plotE(2,BLUE,[],3.0); leg.push([t('femS0Ladder'),BLUE,[]]);
+    ctx.strokeStyle=BLUE; ctx.setLineDash([4,4]); ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(X(femState.f0),y0); ctx.lineTo(X(femState.f0),y0+h); ctx.stroke(); ctx.setLineDash([]); }
+  legend(ctx,x0+14,y0+14,leg);
+}
 function femDrawZ(R,L,params,nmax){
   const cv=$('femZCanvas'), ctx=setupCanvas(cv);
   const x0=64,y0=18,w=cv.width-90,h=cv.height-56;
@@ -1390,6 +1414,7 @@ function femDrawZ(R,L,params,nmax){
   }
   legend(ctx,x0+14,y0+14,leg);
   if(!femState.s0) $('femErr').textContent=(maxErr*100).toFixed(2)+'%';
+  femDrawErr(pts,lx0,lx1);
 }
 
 $('femMesh').addEventListener('input',femUpdate);
