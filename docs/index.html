@@ -527,12 +527,12 @@ function drawZ(mk,n,params,R,L,mode){
   const cv=$('zCanvas'), ctx=setupCanvas(cv);
   const {a,sigma,mu}=params;
   const f0=1/(Math.PI*mu*sigma*a*a);
-  // extend the upper frequency until the ladder deviation becomes visible (>=1%)
+  // extend the upper frequency until the ladder deviation becomes clearly visible (>=10%)
   const relErr=f=>{ const s=cplx(0,2*Math.PI*f); const a1=zLadder(s,R,L,mode), a2=zExact(s,mk,n,params); return Math.hypot(a1.re-a2.re,a1.im-a2.im)/Math.hypot(a2.re,a2.im); };
   let lx1=3;
   while(lx1<9){
     let m=0; for(let i=0;i<=10;i++) m=Math.max(m,relErr(f0*Math.pow(10,lx1-1+i/10)));
-    if(m>=0.01) break; lx1+=1;
+    if(m>=0.1) break; lx1+=1;
   }
   const lx0=-3, N=240, fs=[], zl=[], ze=[];
   let maxErr=0;
