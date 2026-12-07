@@ -595,11 +595,11 @@ function drawProfiles(mk,E,H){
   const shade=(base,i,n)=>{ const t=n<=1?0:i/(n-1); return mixColor(base, 0.35+0.65*t); };
   const eKeys=Object.keys(E).map(Number).sort((a,b)=>a-b);
   const hKeys=Object.keys(H).map(Number).sort((a,b)=>a-b);
+  const labels=[];
   eKeys.forEach((k,idx)=>{
     const p=E[k], mx=profMax(p);
     plotLine(ctx,Array.from({length:101},(_,i)=>[X(i/100),Y(pEval(p,i/100)/mx)]),shade(RED,idx,eKeys.length),2);
-    ctx.fillStyle=shade(RED,idx,eKeys.length); ctx.font='13px sans-serif';
-    ctx.fillText('E'+sub(k),X(1)+8,Y(pEval(p,1)/mx)+4);
+    labels.push({t:'E'+sub(k),c:shade(RED,idx,eKeys.length),y:Y(pEval(p,1)/mx)+4});
   });
   hKeys.forEach((k,idx)=>{
     const hv=H[k];
@@ -607,9 +607,13 @@ function drawProfiles(mk,E,H){
     comps.forEach((c,ci)=>{
       const mx=profMax(c.p);
       plotLine(ctx,Array.from({length:101},(_,i)=>[X(i/100),Y(pEval(c.p,i/100)/mx)]),shade(BLUE,idx,hKeys.length),2,c.dash);
-      if(ci===0){ ctx.fillStyle=shade(BLUE,idx,hKeys.length); ctx.font='13px sans-serif'; ctx.fillText('H'+sub(k),X(1)+8,Y(pEval(c.p,1)/mx)+4); }
+      if(ci===0) labels.push({t:'H'+sub(k),c:shade(BLUE,idx,hKeys.length),y:Y(pEval(c.p,1)/mx)+4});
     });
   });
+  labels.sort((a,b)=>a.y-b.y);
+  for(let i=1;i<labels.length;i++) if(labels[i].y<labels[i-1].y+14) labels[i].y=labels[i-1].y+14;
+  ctx.font='13px sans-serif';
+  labels.forEach(L=>{ ctx.fillStyle=L.c; ctx.fillText(L.t,X(1)+8,Math.min(y0+h,L.y)); });
   if(mk==='hn'||mk==='sph'){ ctx.fillStyle='#5a6270'; ctx.font='12px sans-serif'; ctx.fillText('実線: Hθ（球は Hθ、Hn は Hθ） 破線: Hr',x0+10,y0+16); }
 }
 function mixColor(hex,t){
