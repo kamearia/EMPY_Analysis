@@ -1061,7 +1061,7 @@ function polyText(p){
   if(!terms.length) return '0';
   return terms.map((t,i)=> (i===0?(t.neg?'−':''):(t.neg?' − ':' + '))+t.txt).join('');
 }
-function sup(k){ return String(k).split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[+d]).join(''); }
+function sup(k){ return String(k).split('').map(d=>d==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[+d]).join(''); }
 function drawFormulas(mk,n,m,E,H,eStage,hStage){
   const eP=E[eStage], hV=H[hStage];
   let h='';
@@ -1375,6 +1375,8 @@ function femDrawErr(pts,lx0,lx1){
   const X=f=>x0+w*(Math.log10(f)-lx0)/(lx1-lx0), Y=v=>y0+h*(hi-Math.log10(Math.max(v,Math.pow(10,lo))))/(hi-lo);
   axes(ctx,x0,y0,w,h,'f [Hz]',t('femRelErr')+' [%]');
   ctx.font='12px sans-serif'; ctx.fillStyle='#1c2430';
+  ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1;
+  for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=x0+w*(e-lx0)/(lx1-lx0); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.fillText('10'+sup(e),x-12,y0+h+16); }
   for(let e=lo;e<=hi;e++){ ctx.fillText('10'+sup(e<0?'-':'')+(e<0?sup(-e):sup(e)),x0-34,Y(Math.pow(10,e))+4);
     ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x0,Y(Math.pow(10,e))); ctx.lineTo(x0+w,Y(Math.pow(10,e))); ctx.stroke(); }
   const plotE=(idx,color,dash,lw)=>{ ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.setLineDash(dash); ctx.beginPath(); let started=false;
@@ -1402,6 +1404,8 @@ function femDrawZ(R,L,params,nmax){
   const X=f=>x0+w*(Math.log10(f)-lx0)/(lx1-lx0), Y=v=>y0+h*(hi-Math.log10(v))/(hi-lo);
   axes(ctx,x0,y0,w,h,'f [Hz]','|Z| [Ω]');
   ctx.font='12px sans-serif'; ctx.fillStyle='#1c2430';
+  ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1;
+  for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=x0+w*(e-lx0)/(lx1-lx0); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.fillText('10'+sup(e),x-12,y0+h+16); }
   for(let e=lo;e<=hi;e++){ ctx.fillText('10'+sup(e<0?'-':'')+(e<0?sup(-e):sup(e)),x0-34,Y(Math.pow(10,e))+4); }
   const plot=(idx,color,dash,lw)=>{ ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.setLineDash(dash); ctx.beginPath();
     pts.forEach((p,i)=>{ const px=X(p[0]),py=Y(p[idx]); i?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.stroke(); ctx.setLineDash([]); };
