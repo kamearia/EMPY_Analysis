@@ -122,6 +122,15 @@
   <p>ソースコード: <a href="https://github.com/kamearia/EMPY_Analysis">github.com/kamearia/EMPY_Analysis</a></p>
 </footer>
 <script>
+// Access counting (GoatCounter) on the public GitHub Pages site only.
+if(location.hostname==='kamearia.github.io'){
+  var gs=document.createElement('script');
+  gs.async=true; gs.src='//gc.zgo.at/count.js';
+  gs.dataset.goatcounter='https://kameari.goatcounter.com/count';
+  document.head.appendChild(gs);
+}
+</script>
+<script>
 // CLN analytic demo math core.
 // Mirrors the A-method series solver of the CLN notebooks (CLN.ipynb / Analytic):
 //   stage fields are polynomials in xi = x/a (or r/a), built by buildCLN_A,
