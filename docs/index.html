@@ -104,6 +104,9 @@
         <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="lq2a">R と L は場のエネルギー積分（R=1/∫σE²、L=∫μH²）で定義され、各段で正のエネルギー項を取り出し、残りも正になるためです。これにより回路は受動的（passive）になります。</span></p>
         <p class="q">Q. <span data-i18n="lq3q">段数を増やすとどうなりますか？</span></p>
         <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="lq3a">Z(s) が厳密解に近づきます。高周波ほど表皮効果で場が表面に集中し、多くの段が必要になります。</span></p>
+        <p class="q"><span data-i18n="qaAsk">質問を送る</span></p>
+        <textarea class="qaText" rows="3" style="width:100%;box-sizing:border-box" data-i18n-ph="qaPh"></textarea>
+        <p style="margin:6px 0"><button class="qaSendBtn" data-panel="ladder" style="padding:6px 14px;cursor:pointer"><span data-i18n="qaSend">メールで質問を送る</span></button> <span class="note" data-i18n="qaNote">回答は Muse（AI）が作成し、この Q&A に追加されます。通常は30分〜1時間ほどで反映されます。</span></p>
       </div>
       <div id="ladderSvg"></div>
       <p class="note"><span data-i18n="ladderNote">入力インピーダンス Z(s) はこのラダーの連分数で与えられます。素子値は全て正です</span> <span class="badge" id="passBadge">全て正 ✓ passivity</span></p>
@@ -115,6 +118,9 @@
         <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="eq1a">平板・円柱・球の解析モデルでは固有関数が単項式や球面調和関数の形になり、エネルギー積分の比が整数比になります。R=κ/aσ、L=aμ/κ と書くと κ は整数列（例：円柱 Eモードで R 側 2,6,10,…、L 側 4,8,12,…）になります。</span></p>
         <p class="q">Q. <span data-i18n="eq2q">R_n と L_n は何を表しますか？</span></p>
         <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="eq2a">n 段目の固有関数 E_n、H_n のエネルギー積分です。R_n=1/∫σE_n²（損失）、L_n=∫μH_n²（蓄積エネルギー）で、場の分布そのものが素子値を決めます。</span></p>
+        <p class="q"><span data-i18n="qaAsk">質問を送る</span></p>
+        <textarea class="qaText" rows="3" style="width:100%;box-sizing:border-box" data-i18n-ph="qaPh"></textarea>
+        <p style="margin:6px 0"><button class="qaSendBtn" data-panel="elements" style="padding:6px 14px;cursor:pointer"><span data-i18n="qaSend">メールで質問を送る</span></button> <span class="note" data-i18n="qaNote">回答は Muse（AI）が作成し、この Q&A に追加されます。通常は30分〜1時間ほどで反映されます。</span></p>
       </div>
       <div style="max-height:320px;overflow:auto"><table id="rlTable"></table></div>
       <p class="note" data-i18n-html="elementsNote">R<sub>n</sub> = 1/∫σE<sub>n</sub>²、L<sub>n</sub> = ∫μH<sub>n</sub>²（エネルギー積分）から得られます。R = κ/aσ、L = aμ/κ と書くと、κ は整数になります。</p>
@@ -128,6 +134,9 @@
         <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="zq2a">厳密解と一致する周波数範囲が高周波側へ広がります。周波数範囲は、ずれが見えるまで自動で広がります。</span></p>
         <p class="q">Q. <span data-i18n="zq3q">位相は何を表しますか？</span></p>
         <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="zq3a">Z(f) の偏角です。低周波では抵抗的（0°）、高周波では表皮効果により 45° に近づきます。</span></p>
+        <p class="q"><span data-i18n="qaAsk">質問を送る</span></p>
+        <textarea class="qaText" rows="3" style="width:100%;box-sizing:border-box" data-i18n-ph="qaPh"></textarea>
+        <p style="margin:6px 0"><button class="qaSendBtn" data-panel="impedance" style="padding:6px 14px;cursor:pointer"><span data-i18n="qaSend">メールで質問を送る</span></button> <span class="note" data-i18n="qaNote">回答は Muse（AI）が作成し、この Q&A に追加されます。通常は30分〜1時間ほどで反映されます。</span></p>
       </div>
       <canvas id="zCanvas" width="920" height="560"></canvas>
       <p class="note"><span data-i18n="zErrLabel">最大相対誤差（表示範囲）</span>: <span class="err" id="zErr"></span>　<span data-i18n="zNote">段数を増やすと誤差が下がります。表皮深さ δ = √(2/(ωμσ)) = √(1/(πfμσ))、破線は δ = a となる周波数です。周波数範囲は、ラダー近似のずれが見えるまで自動で広がります。</span></p>
@@ -139,6 +148,9 @@
         <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="pq1a">高次の固有関数は表面近くで大きく、内部で速く減衰します。これは高周波の表皮効果に対応する成分です。各分布は最大値 1 に正規化して描いています。</span></p>
         <p class="q">Q. <span data-i18n="pq2q">E と H の段はどう対応しますか？</span></p>
         <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="pq2a">E モードでは偶数段が E、奇数段が H です（H モードでは逆）。隣り合う段の場が互いを生み出す再帰構造になっています。</span></p>
+        <p class="q"><span data-i18n="qaAsk">質問を送る</span></p>
+        <textarea class="qaText" rows="3" style="width:100%;box-sizing:border-box" data-i18n-ph="qaPh"></textarea>
+        <p style="margin:6px 0"><button class="qaSendBtn" data-panel="profiles" style="padding:6px 14px;cursor:pointer"><span data-i18n="qaSend">メールで質問を送る</span></button> <span class="note" data-i18n="qaNote">回答は Muse（AI）が作成し、この Q&A に追加されます。通常は30分〜1時間ほどで反映されます。</span></p>
       </div>
       <canvas id="profCanvas" width="920" height="560"></canvas>
       <p class="note"><span style="color:var(--red)" data-i18n="redE">赤: E</span>　<span style="color:var(--blue)" data-i18n="blueH">青: H</span>　<span data-i18n="profilesNote">段が進むほど表面近くに集中します。</span></p>
@@ -152,6 +164,9 @@
         <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="aq1a">色は場の大きさ（カラーバー参照）、矢印は向き（単位矢印）です。E は赤、H は青で描きます。</span></p>
         <p class="q">Q. <span data-i18n="aq2q">段によって矢印の向きが違うのはなぜですか？</span></p>
         <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="aq2a">偶数段と奇数段で場の方向が直交します（軸方向と方位角方向）。これは E と H が互いに直交する渦電流場の構造を表しています。</span></p>
+        <p class="q"><span data-i18n="qaAsk">質問を送る</span></p>
+        <textarea class="qaText" rows="3" style="width:100%;box-sizing:border-box" data-i18n-ph="qaPh"></textarea>
+        <p style="margin:6px 0"><button class="qaSendBtn" data-panel="arrows" style="padding:6px 14px;cursor:pointer"><span data-i18n="qaSend">メールで質問を送る</span></button> <span class="note" data-i18n="qaNote">回答は Muse（AI）が作成し、この Q&A に追加されます。通常は30分〜1時間ほどで反映されます。</span></p>
       </div>
     <div class="rowflex" style="margin-bottom:8px">
       <div class="ctl"><label data-i18n="eStage">E の段</label><select id="eStage"></select></div>
@@ -172,8 +187,8 @@
       <p class="q">Q. <span data-i18n="qa3q">メッシュを細かくすると何が良くなりますか？</span></p>
       <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="qa3a">素子値の κ が解析解に近づき、Z の誤差も下がります。a/40 では Z(s0) の誤差が約 0.16% です。</span></p>
       <p class="q"><span data-i18n="qaAsk">質問を送る</span></p>
-      <textarea id="qaText" rows="3" style="width:100%;box-sizing:border-box" data-i18n-ph="qaPh"></textarea>
-      <p style="margin:6px 0"><button id="qaSend" style="padding:6px 14px;cursor:pointer"><span data-i18n="qaSend">メールで質問を送る</span></button> <span class="note" data-i18n="qaNote">回答は Muse（AI）が作成し、この Q&A に追加されます。通常は30分〜1時間ほどで反映されます。</span></p>
+      <textarea class="qaText" rows="3" style="width:100%;box-sizing:border-box" data-i18n-ph="qaPh"></textarea>
+      <p style="margin:6px 0"><button class="qaSendBtn" data-panel="femTitle" style="padding:6px 14px;cursor:pointer"><span data-i18n="qaSend">メールで質問を送る</span></button> <span class="note" data-i18n="qaNote">回答は Muse（AI）が作成し、この Q&A に追加されます。通常は30分〜1時間ほどで反映されます。</span></p>
     </div>
     <div class="controls" style="margin:8px 0">
       <div class="ctl"><label data-i18n="femMesh">メッシュ密度</label>
@@ -1480,7 +1495,7 @@ $('femS0On').addEventListener('input',femUpdate);
 $('femF0').addEventListener('input',femUpdate);
 $('femAxis').addEventListener('input',femUpdate);
 document.querySelectorAll('.qbtn[data-help]').forEach(b=>b.addEventListener('click',()=>{ const d=$(b.dataset.help); d.style.display=d.style.display==='block'?'none':'block'; }));
-$('qaSend').addEventListener('click',()=>{ const q=$('qaText').value.trim(); if(!q) return; location.href='mailto:kameari-cln@muse.ai?subject='+encodeURIComponent(t('qaSubj'))+'&body='+encodeURIComponent(q); });
+document.querySelectorAll('.qaSendBtn').forEach(b=>b.addEventListener('click',()=>{ const ta=b.closest('.helpPanel').querySelector('.qaText'); const q=ta.value.trim(); if(!q) return; const subj=t('qaSubj')+'（'+t(b.dataset.panel)+'）'; location.href='mailto:kameari-cln@muse.ai?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(q); }));
 $('femStage').addEventListener('input',femDrawField);
 update();
 femUpdate();
