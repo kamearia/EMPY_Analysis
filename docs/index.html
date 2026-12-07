@@ -137,7 +137,7 @@ if(location.hostname==='kamearia.github.io'){
     .then(function(d){
       if(d && d.count!=null){
         var vc=document.getElementById('visitCount');
-        vc.textContent=t('visits')+d.count;
+        window._visitCount=d.count; vc.textContent=t('visits')+d.count;
         vc.style.display='inline-block';
       }
     })
@@ -446,6 +446,7 @@ function applyLang(){
   document.documentElement.lang=LANG;
   document.querySelectorAll('[data-i18n]').forEach(el=>{ el.textContent=t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-html]').forEach(el=>{ el.innerHTML=t(el.dataset.i18nHtml); });
+  const vc=$('visitCount'); if(vc&&window._visitCount!==undefined) vc.textContent=t('visits')+window._visitCount;
   const bj=$('langJa'), be=$('langEn');
   if(bj&&be){ bj.style.fontWeight=LANG==='ja'?'700':'400'; be.style.fontWeight=LANG==='en'?'700':'400'; }
 }
