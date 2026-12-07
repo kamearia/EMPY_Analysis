@@ -198,7 +198,7 @@ def main():
         fig.colorbar(cf, ax=ax, shrink=0.85)
 
     f0 = 1 / (np.pi * mu * sigma * a * a)
-    f = np.logspace(np.log10(f0) - 3, np.log10(f0) + 3, 300)
+    f = np.logspace(np.log10(f0) - 3, np.log10(f0) + 4, 300)
     s = 2j * np.pi * f
     zl = np.array([z_ladder(si, R, L) for si in s])
     ze = z_exact_cylE(s, a, sigma, mu)
