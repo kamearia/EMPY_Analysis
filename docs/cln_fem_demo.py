@@ -224,6 +224,23 @@ def main():
     ax2.set_title("Z(f) 相対誤差")
     ax2.legend()
     ax2.grid(True, which="both", alpha=0.3)
+    # 実軸上の Z(s) と相対誤差
+    sr = np.logspace(np.log10(2 * np.pi * f0) - 3, np.log10(2 * np.pi * f0) + 4, 300)
+    zlr = np.array([z_ladder(v + 0j, R, L).real for v in sr])
+    zer = z_exact_cylE(sr + 0j, a, sigma, mu).real
+    zsr = np.array([z_s0_ladder(v + 0j, s0, Rs, Ls).real for v in sr])
+    fig3, (ax3, ax4) = plt.subplots(1, 2, figsize=(11, 4.2))
+    ax3.loglog(sr, zer, "k-", lw=2, label="厳密解")
+    ax3.loglog(sr, zlr, "r--", lw=2, label="s0=0 ラダー")
+    ax3.loglog(sr, zsr, "b-", lw=2, label="s0 ラダー")
+    ax3.axvline(s0, color="b", ls=":", lw=1)
+    ax3.set_xlabel("s [1/s]"); ax3.set_ylabel("Z [Ω]")
+    ax3.set_title("実軸上の Z(s)"); ax3.legend(); ax3.grid(True, which="both", alpha=0.3)
+    ax4.loglog(sr, np.abs(zlr - zer) / zer * 100, "r--", lw=2, label="s0=0 ラダー")
+    ax4.loglog(sr, np.abs(zsr - zer) / zer * 100, "b-", lw=2, label="s0 ラダー")
+    ax4.axvline(s0, color="b", ls=":", lw=1)
+    ax4.set_xlabel("s [1/s]"); ax4.set_ylabel("相対誤差 [%]")
+    ax4.set_title("実軸上の相対誤差"); ax4.legend(); ax4.grid(True, which="both", alpha=0.3)
     plt.tight_layout()
     plt.show()
 
