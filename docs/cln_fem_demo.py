@@ -211,6 +211,19 @@ def main():
     axes[2].grid(True, which="both", alpha=0.3)
     err = np.max(np.abs(zl - ze) / np.abs(ze)) * 100
     print(f"\nZ(f) 最大相対誤差（表示範囲）: {err:.2f}%")
+    # 誤差グラフ（s0=0 ラダーと s0 ラダー）
+    s0 = 2 * np.pi * 1.0e5
+    _, _, Rs, Ls = fem_s0_ladder(nr, a, sigma, mu, s0)
+    zs = np.array([z_s0_ladder(si, s0, Rs, Ls) for si in s])
+    fig2, ax2 = plt.subplots(figsize=(7, 4.2))
+    ax2.loglog(f, np.abs(zl - ze) / np.abs(ze) * 100, "r--", lw=2, label="s0=0 ラダー")
+    ax2.loglog(f, np.abs(zs - ze) / np.abs(ze) * 100, "b-", lw=2, label="s0 ラダー (f0=10⁵ Hz)")
+    ax2.axvline(1.0e5, color="b", ls=":", lw=1)
+    ax2.set_xlabel("f [Hz]")
+    ax2.set_ylabel("相対誤差 [%]")
+    ax2.set_title("Z(f) 相対誤差")
+    ax2.legend()
+    ax2.grid(True, which="both", alpha=0.3)
     plt.tight_layout()
     plt.show()
 
