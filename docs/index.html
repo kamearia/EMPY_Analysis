@@ -19,6 +19,7 @@
   select,input[type=number]{font-size:15px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:#fff}
   input[type=range]{width:150px}
   .val{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .numin{width:82px;padding:5px 7px;font-size:14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-variant-numeric:tabular-nums}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
   @media(max-width:820px){.grid{grid-template-columns:1fr}}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
@@ -65,19 +66,20 @@
       <select id="mval"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
     </div>
     <div class="ctl"><label>a（代表寸法）</label>
-      <div class="rowflex"><input type="range" id="aSlider" min="-1" max="2" step="0.01" value="1"><span class="val" id="aVal"></span></div>
+      <div class="rowflex"><input type="range" id="aSlider" min="-1" max="2" step="0.01" value="1"><input type="text" inputmode="decimal" id="aNum" class="numin" value="10"><span class="val">mm</span></div>
     </div>
     <div class="ctl"><label>導電率 σ</label>
-      <select id="sigmaSel">
+      <div class="rowflex"><select id="sigmaSel">
         <option value="5.8e7">銅 5.8×10⁷ S/m</option>
         <option value="3.5e7">アルミニウム 3.5×10⁷</option>
         <option value="1.0e7">鉄 1.0×10⁷</option>
         <option value="1.0e6" selected>1.0×10⁶ S/m</option>
         <option value="1.0e5">1.0×10⁵</option>
-      </select>
+        <option value="custom">任意入力</option>
+      </select><input type="text" inputmode="decimal" id="sigmaNum" class="numin" value="1.0e6"><span class="val">S/m</span></div>
     </div>
     <div class="ctl"><label>比透磁率 μr</label>
-      <div class="rowflex"><input type="range" id="muSlider" min="0" max="3" step="0.01" value="0"><span class="val" id="muVal"></span></div>
+      <div class="rowflex"><input type="range" id="muSlider" min="0" max="3" step="0.01" value="0"><input type="text" inputmode="decimal" id="muNum" class="numin" value="1"></div>
     </div>
     <div class="ctl"><label>最大段 nmax</label>
       <div class="rowflex"><input type="range" id="nmaxSlider" min="1" max="16" step="1" value="8"><span class="val" id="nmaxVal"></span></div>
@@ -443,12 +445,14 @@ function readControls(){
     ms.innerHTML=Array.from({length:n+1},(_,i)=>`<option value="${i}">${i}</option>`).join('');
     ms.value=String(m);
   }
-  const a=Math.pow(10,parseFloat($('aSlider').value))/100; // slider: log10(a[mm]) -> a[m]
-  const sigma=parseFloat($('sigmaSel').value);
-  const mur=Math.pow(10,parseFloat($('muSlider').value));
+  const numOk=v=>/^\s*[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?\s*$/.test(v);
+  const aMm=numOk($('aNum').value)?parseFloat($('aNum').value):NaN;
+  const a=(isFinite(aMm)&&aMm>0)? aMm/1000 : Math.pow(10,parseFloat($('aSlider').value))/100;
+  const sNum=numOk($('sigmaNum').value)?parseFloat($('sigmaNum').value):NaN;
+  const sigma=(isFinite(sNum)&&sNum>0)? sNum : parseFloat($('sigmaSel').value);
+  const mNum=numOk($('muNum').value)?parseFloat($('muNum').value):NaN;
+  const mur=(isFinite(mNum)&&mNum>0)? mNum : Math.pow(10,parseFloat($('muSlider').value));
   const nmax=parseInt($('nmaxSlider').value);
-  $('aVal').textContent=(a*1000).toPrecision(3)+' mm';
-  $('muVal').textContent='μr = '+mur.toPrecision(3);
   $('nmaxVal').textContent='nmax = '+nmax;
   $('ctlN').style.display=(mk==='hn'||mk==='sph')?'':'none';
   $('ctlM').style.display=(mk==='sph')?'':'none';
@@ -1029,7 +1033,14 @@ function updateArrows(){
   drawArrows(mk,n,m,E,H,+$('eStage').value,+$('hStage').value);
   drawFormulas(mk,n,m,E,H,+$('eStage').value,+$('hStage').value);
 }
-['model','nval','mval','aSlider','sigmaSel','muSlider','nmaxSlider'].forEach(id=>$(id).addEventListener('input',update));
+['model','nval','mval','nmaxSlider'].forEach(id=>$(id).addEventListener('input',update));
+// a / sigma / mu: numeric inputs synced with sliders and presets
+$('aSlider').addEventListener('input',()=>{ $('aNum').value=Math.pow(10,parseFloat($('aSlider').value)).toPrecision(3); update(); });
+$('aNum').addEventListener('input',()=>{ const v=parseFloat($('aNum').value); if(isFinite(v)&&v>0) $('aSlider').value=Math.max(-1,Math.min(2,Math.log10(v))); update(); });
+$('sigmaSel').addEventListener('input',()=>{ if($('sigmaSel').value!=='custom') $('sigmaNum').value=$('sigmaSel').value; update(); });
+$('sigmaNum').addEventListener('input',()=>{ const v=parseFloat($('sigmaNum').value); const sel=$('sigmaSel'); let found=false; for(const o of sel.options){ if(parseFloat(o.value)===v){ sel.value=o.value; found=true; break; } } if(!found) sel.value='custom'; update(); });
+$('muSlider').addEventListener('input',()=>{ $('muNum').value=Math.pow(10,parseFloat($('muSlider').value)).toPrecision(3); update(); });
+$('muNum').addEventListener('input',()=>{ const v=parseFloat($('muNum').value); if(isFinite(v)&&v>0) $('muSlider').value=Math.max(0,Math.min(3,Math.log10(v))); update(); });
 $('eStage').addEventListener('input',updateArrows);
 $('hStage').addEventListener('input',updateArrows);
 update();
