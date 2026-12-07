@@ -120,6 +120,25 @@
     <canvas id="arrowCanvas" width="920" height="640"></canvas>
     <div id="formulas"></div>
   </div>
+
+  <div class="card">
+    <h2><span data-i18n="femTitle">FEMデモ（円柱 Eモード）</span><span class="sub" data-i18n="femSub">2次元有限要素法（A法）で CLN を構築し、解析解と比較します</span></h2>
+    <div class="controls" style="margin:8px 0">
+      <div class="ctl"><label data-i18n="femMesh">メッシュ密度</label>
+        <select id="femMesh">
+          <option value="10">a/10</option>
+          <option value="20" selected>a/20</option>
+          <option value="40">a/40</option>
+        </select>
+      </div>
+      <div class="ctl"><label data-i18n="femStage">表示する場</label><select id="femStage"></select></div>
+      <span class="note" data-i18n="femNote">円断面を三角形要素（P1）で分割し、静的な A 法の解を繰り返して素子値を得ます。a・σ・μr は上の設定を使います。メッシュを細かくすると解析解の κ に近づきます。</span>
+    </div>
+    <canvas id="femCanvas" width="920" height="430"></canvas>
+    <table id="femTable"></table>
+    <canvas id="femZCanvas" width="760" height="340"></canvas>
+    <p class="note"><span data-i18n="femErrLabel">最大相対誤差（表示範囲）</span>: <span class="err" id="femErr"></span></p>
+  </div>
 </main>
 <footer>
   <p data-i18n="footer1">計算はすべてブラウザ内で行われます（解析モデルの A法・単項式級数ソルバを再現し、原ノートブックの数値と照合済み）。任意形状への拡張は有限要素法による CLN法で、原論文をご覧ください。</p>
@@ -436,8 +455,8 @@ const MU0=4e-7*Math.PI;
 const $=id=>document.getElementById(id);
 // ---- i18n (ja/en) ----
 const STR={
-ja:{title:'CLN法デモ — Cauer Ladder Network',intro1:'渦電流場を等価回路（ラダー回路）で表す CLN法を、解析モデルで触って確かめるページです。',intro2:'静的な場を繰り返し解き、各段のエネルギー積分から素子値 R, L を得ます。段数を増やすほど、インピーダンス Z(f) は厳密解に近づきます。このページでは平板，円柱，球の種々のモードの解析解からCLNを構築します。',paper:'原論文',model:'モデル',mPlaneE:'平面 Eモード',mPlaneH:'平面 Hモード',mCylE:'円柱 Eモード',mCylH:'円柱 Hモード',mHn:'円柱 Hnモード',mSph:'球 Hnmモード',orderN:'次数 n',mSphere:'m（球のみ）',aDim:'a（代表寸法）',sigma:'導電率 σ',cu:'銅 5.8×10⁷ S/m',al:'アルミニウム 3.5×10⁷',fe:'鉄 1.0×10⁷',custom:'任意入力',mur:'比透磁率 μr',nmax:'最大段 nmax',ladder:'ラダー回路',ladderSub:'Cauer-I 形（R: 直列、L: 並列）',ladderNote:'入力インピーダンス Z(s) はこのラダーの連分数で与えられます。素子値は全て正です',elements:'素子値',elementsSub:'R = κ/aσ、L = aμ/κ の κ は整数列になります',elementsNote:'R<sub>n</sub> = 1/∫σE<sub>n</sub>²、L<sub>n</sub> = ∫μH<sub>n</sub>²（エネルギー積分）から得られます。R = κ/aσ、L = aμ/κ と書くと、κ は整数になります。',impedance:'インピーダンス Z(f)',impedanceSub:'導体表面の電場E／磁場H。ラダー近似 vs 厳密解',zErrLabel:'最大相対誤差（表示範囲）',zNote:'段数を増やすと誤差が下がります。表皮深さ δ = √(2/(ωμσ)) = √(1/(πfμσ))、破線は δ = a となる周波数です。周波数範囲は、ラダー近似のずれが見えるまで自動で広がります。',profiles:'固有関数分布',profilesSub:'E<sub>n</sub>(ξ), H<sub>n</sub>(ξ)（ξ = r/a、各段の最大値で正規化）',redE:'赤: E',blueH:'青: H',profilesNote:'段が進むほど表面近くに集中します。',arrows:'固有関数の矢印図',arrowsSub:'形状の投影図の上に E（赤）と H（青）を描きます',eStage:'E の段',hStage:'H の段',arrowsNote:'斜め投影図です。球は子午面円盤、円柱は断面円盤、平面は x-z 断面を斜めから見た2パネル図（左H・右E）で、大きさは色塗り＋カラーバー、向きは単位矢印で表します。',footer1:'計算はすべてブラウザ内で行われます（解析モデルの A法・単項式級数ソルバを再現し、原ノートブックの数値と照合済み）。任意形状への拡張は有限要素法による CLN法で、原論文をご覧ください。',source:'ソースコード',visits:'アクセス数: ',stage:'段',allPos:'全て正 ✓ passivity',negElem:'負の素子あり',exact:'厳密解',ladderApprox:'ラダー近似',phase:'位相 [deg]',normalizedField:'正規化した場',eField:'E（電場）',hTheta:'Hθ（磁場）',hR:'Hr（磁場）',hField:'H（磁場）',shadeOrder:'色の濃さ＝段の順（濃いほど後段）',formulaNote:'ξ = r/a（平面は x/a）。各分布は最大値 1 に正規化した形です。'},
-en:{title:'CLN Method Demo — Cauer Ladder Network',intro1:'An interactive page for the CLN method, which represents eddy-current fields by an equivalent ladder circuit, using analytic models.',intro2:'Static fields are solved repeatedly, and the element values R and L are obtained from the energy integrals at each stage. As the number of stages increases, the impedance Z(f) approaches the exact solution. This page builds the CLN from analytic solutions for various modes of a plane, a cylinder, and a sphere.',paper:'Original paper',model:'Model',mPlaneE:'Plane, E mode',mPlaneH:'Plane, H mode',mCylE:'Cylinder, E mode',mCylH:'Cylinder, H mode',mHn:'Cylinder, Hn mode',mSph:'Sphere, Hnm mode',orderN:'Order n',mSphere:'m (sphere only)',aDim:'a (characteristic size)',sigma:'Conductivity σ',cu:'Copper 5.8×10⁷ S/m',al:'Aluminium 3.5×10⁷',fe:'Iron 1.0×10⁷',custom:'Custom input',mur:'Relative permeability μr',nmax:'Max. stage nmax',ladder:'Ladder circuit',ladderSub:'Cauer-I form (R: series, L: shunt)',ladderNote:'The input impedance Z(s) is given by the continued fraction of this ladder. All element values are positive',elements:'Element values',elementsSub:'With R = κ/aσ and L = aμ/κ, κ takes integer values',elementsNote:'Obtained from R<sub>n</sub> = 1/∫σE<sub>n</sub>² and L<sub>n</sub> = ∫μH<sub>n</sub>² (energy integrals). Written as R = κ/aσ and L = aμ/κ, κ becomes an integer.',impedance:'Impedance Z(f)',impedanceSub:'E/H at the conductor surface. Ladder approximation vs exact solution',zErrLabel:'Max. relative error (shown range)',zNote:'The error decreases as the number of stages increases. Skin depth δ = √(2/(ωμσ)) = √(1/(πfμσ)); the dashed line marks the frequency where δ = a. The frequency range widens automatically until the ladder deviation becomes visible.',profiles:'Eigenfunction profiles',profilesSub:'E<sub>n</sub>(ξ), H<sub>n</sub>(ξ) (ξ = r/a, normalized by each stage maximum)',redE:'Red: E',blueH:'Blue: H',profilesNote:'Higher stages concentrate near the surface.',arrows:'Eigenfunction arrow diagrams',arrowsSub:'E (red) and H (blue) drawn on a projection of the shape',eStage:'E stage',hStage:'H stage',arrowsNote:'Oblique projection views: a meridian disk for the sphere, a cross-section disk for the cylinder, and an oblique x-z section for the plane (two panels, H left and E right). Magnitude is shown by color fill with a color bar, direction by unit arrows.',footer1:'All computation runs in your browser (reproducing the A-method monomial-series solver of the analytic models, verified against the original notebooks). For arbitrary shapes, see the FEM-based CLN method in the original paper.',source:'Source code',visits:'Visits: ',stage:'Stage',allPos:'All positive ✓ passivity',negElem:'Negative element present',exact:'Exact',ladderApprox:'Ladder approx.',phase:'Phase [deg]',normalizedField:'Normalized field',eField:'E (electric)',hTheta:'Hθ (magnetic)',hR:'Hr (magnetic)',hField:'H (magnetic)',shadeOrder:'Shade = stage order (darker: later)',formulaNote:'ξ = r/a (x/a for the plane). Each profile is normalized to a maximum of 1.'}
+ja:{title:'CLN法デモ — Cauer Ladder Network',intro1:'渦電流場を等価回路（ラダー回路）で表す CLN法を、解析モデルで触って確かめるページです。',intro2:'静的な場を繰り返し解き、各段のエネルギー積分から素子値 R, L を得ます。段数を増やすほど、インピーダンス Z(f) は厳密解に近づきます。このページでは平板，円柱，球の種々のモードの解析解からCLNを構築します。',paper:'原論文',model:'モデル',mPlaneE:'平面 Eモード',mPlaneH:'平面 Hモード',mCylE:'円柱 Eモード',mCylH:'円柱 Hモード',mHn:'円柱 Hnモード',mSph:'球 Hnmモード',orderN:'次数 n',mSphere:'m（球のみ）',aDim:'a（代表寸法）',sigma:'導電率 σ',cu:'銅 5.8×10⁷ S/m',al:'アルミニウム 3.5×10⁷',fe:'鉄 1.0×10⁷',custom:'任意入力',mur:'比透磁率 μr',nmax:'最大段 nmax',ladder:'ラダー回路',ladderSub:'Cauer-I 形（R: 直列、L: 並列）',ladderNote:'入力インピーダンス Z(s) はこのラダーの連分数で与えられます。素子値は全て正です',elements:'素子値',elementsSub:'R = κ/aσ、L = aμ/κ の κ は整数列になります',elementsNote:'R<sub>n</sub> = 1/∫σE<sub>n</sub>²、L<sub>n</sub> = ∫μH<sub>n</sub>²（エネルギー積分）から得られます。R = κ/aσ、L = aμ/κ と書くと、κ は整数になります。',impedance:'インピーダンス Z(f)',impedanceSub:'導体表面の電場E／磁場H。ラダー近似 vs 厳密解',zErrLabel:'最大相対誤差（表示範囲）',zNote:'段数を増やすと誤差が下がります。表皮深さ δ = √(2/(ωμσ)) = √(1/(πfμσ))、破線は δ = a となる周波数です。周波数範囲は、ラダー近似のずれが見えるまで自動で広がります。',profiles:'固有関数分布',profilesSub:'E<sub>n</sub>(ξ), H<sub>n</sub>(ξ)（ξ = r/a、各段の最大値で正規化）',redE:'赤: E',blueH:'青: H',profilesNote:'段が進むほど表面近くに集中します。',arrows:'固有関数の矢印図',arrowsSub:'形状の投影図の上に E（赤）と H（青）を描きます',eStage:'E の段',hStage:'H の段',arrowsNote:'斜め投影図です。球は子午面円盤、円柱は断面円盤、平面は x-z 断面を斜めから見た2パネル図（左H・右E）で、大きさは色塗り＋カラーバー、向きは単位矢印で表します。',footer1:'計算はすべてブラウザ内で行われます（解析モデルの A法・単項式級数ソルバを再現し、原ノートブックの数値と照合済み）。任意形状への拡張は有限要素法による CLN法で、原論文をご覧ください。',source:'ソースコード',visits:'アクセス数: ',stage:'段',allPos:'全て正 ✓ passivity',negElem:'負の素子あり',exact:'厳密解',ladderApprox:'ラダー近似',phase:'位相 [deg]',normalizedField:'正規化した場',eField:'E（電場）',hTheta:'Hθ（磁場）',hR:'Hr（磁場）',hField:'H（磁場）',shadeOrder:'色の濃さ＝段の順（濃いほど後段）',formulaNote:'ξ = r/a（平面は x/a）。各分布は最大値 1 に正規化した形です。',femTitle:'FEMデモ（円柱 Eモード）',femSub:'2次元有限要素法（A法）で CLN を構築し、解析解と比較します',femMesh:'メッシュ密度',femStage:'表示する場',femNote:'円断面を三角形要素（P1）で分割し、静的な A 法の解を繰り返して素子値を得ます。a・σ・μr は上の設定を使います。メッシュを細かくすると解析解の κ に近づきます。',femErrLabel:'最大相対誤差（表示範囲）',femAnalytic:'解析解',femRelErr:'相対誤差'},
+en:{title:'CLN Method Demo — Cauer Ladder Network',intro1:'An interactive page for the CLN method, which represents eddy-current fields by an equivalent ladder circuit, using analytic models.',intro2:'Static fields are solved repeatedly, and the element values R and L are obtained from the energy integrals at each stage. As the number of stages increases, the impedance Z(f) approaches the exact solution. This page builds the CLN from analytic solutions for various modes of a plane, a cylinder, and a sphere.',paper:'Original paper',model:'Model',mPlaneE:'Plane, E mode',mPlaneH:'Plane, H mode',mCylE:'Cylinder, E mode',mCylH:'Cylinder, H mode',mHn:'Cylinder, Hn mode',mSph:'Sphere, Hnm mode',orderN:'Order n',mSphere:'m (sphere only)',aDim:'a (characteristic size)',sigma:'Conductivity σ',cu:'Copper 5.8×10⁷ S/m',al:'Aluminium 3.5×10⁷',fe:'Iron 1.0×10⁷',custom:'Custom input',mur:'Relative permeability μr',nmax:'Max. stage nmax',ladder:'Ladder circuit',ladderSub:'Cauer-I form (R: series, L: shunt)',ladderNote:'The input impedance Z(s) is given by the continued fraction of this ladder. All element values are positive',elements:'Element values',elementsSub:'With R = κ/aσ and L = aμ/κ, κ takes integer values',elementsNote:'Obtained from R<sub>n</sub> = 1/∫σE<sub>n</sub>² and L<sub>n</sub> = ∫μH<sub>n</sub>² (energy integrals). Written as R = κ/aσ and L = aμ/κ, κ becomes an integer.',impedance:'Impedance Z(f)',impedanceSub:'E/H at the conductor surface. Ladder approximation vs exact solution',zErrLabel:'Max. relative error (shown range)',zNote:'The error decreases as the number of stages increases. Skin depth δ = √(2/(ωμσ)) = √(1/(πfμσ)); the dashed line marks the frequency where δ = a. The frequency range widens automatically until the ladder deviation becomes visible.',profiles:'Eigenfunction profiles',profilesSub:'E<sub>n</sub>(ξ), H<sub>n</sub>(ξ) (ξ = r/a, normalized by each stage maximum)',redE:'Red: E',blueH:'Blue: H',profilesNote:'Higher stages concentrate near the surface.',arrows:'Eigenfunction arrow diagrams',arrowsSub:'E (red) and H (blue) drawn on a projection of the shape',eStage:'E stage',hStage:'H stage',arrowsNote:'Oblique projection views: a meridian disk for the sphere, a cross-section disk for the cylinder, and an oblique x-z section for the plane (two panels, H left and E right). Magnitude is shown by color fill with a color bar, direction by unit arrows.',footer1:'All computation runs in your browser (reproducing the A-method monomial-series solver of the analytic models, verified against the original notebooks). For arbitrary shapes, see the FEM-based CLN method in the original paper.',source:'Source code',visits:'Visits: ',stage:'Stage',allPos:'All positive ✓ passivity',negElem:'Negative element present',exact:'Exact',ladderApprox:'Ladder approx.',phase:'Phase [deg]',normalizedField:'Normalized field',eField:'E (electric)',hTheta:'Hθ (magnetic)',hR:'Hr (magnetic)',hField:'H (magnetic)',shadeOrder:'Shade = stage order (darker: later)',formulaNote:'ξ = r/a (x/a for the plane). Each profile is normalized to a maximum of 1.',femTitle:'FEM demo (cylinder, E mode)',femSub:'Builds the CLN by 2-D finite elements (A method) and compares with the analytic solution',femMesh:'Mesh density',femStage:'Field to show',femNote:'The circular cross-section is meshed with P1 triangles; repeated static A-method solves give the element values. Uses a, σ, μr from the settings above. Finer meshes approach the analytic κ values.',femErrLabel:'Max. relative error (shown range)',femAnalytic:'Analytic',femRelErr:'Rel. error'}
 };
 let LANG='ja';
 try{ const q=new URLSearchParams(location.search).get('lang'); LANG=(q==='en'||q==='ja')?q:(localStorage.getItem('clnLang')||'ja'); }catch(e){}
@@ -450,7 +469,7 @@ function applyLang(){
   const bj=$('langJa'), be=$('langEn');
   if(bj&&be){ bj.style.fontWeight=LANG==='ja'?'700':'400'; be.style.fontWeight=LANG==='en'?'700':'400'; }
 }
-function setLang(l){ LANG=l; try{ localStorage.setItem('clnLang',l); }catch(e){} applyLang(); if(typeof update==='function') update(); }
+function setLang(l){ LANG=l; try{ localStorage.setItem('clnLang',l); }catch(e){} applyLang(); if(typeof update==='function') update(); if(typeof femUpdate==='function') femUpdate(); }
 $('langJa').addEventListener('click',()=>setLang('ja'));
 $('langEn').addEventListener('click',()=>setLang('en'));
 applyLang();
@@ -1075,6 +1094,7 @@ function update(){
   fillStageSelects(E,H,MODELS[mk].mode);
   drawArrows(mk,n,m,E,H,+$('eStage').value,+$('hStage').value);
   drawFormulas(mk,n,m,E,H,+$('eStage').value,+$('hStage').value);
+  if(typeof femUpdate==='function'&&femState!==null) femUpdate();
 }
 function updateArrows(){
   const {mk,n,m,E,H}=state;
@@ -1091,7 +1111,183 @@ $('muSlider').addEventListener('input',()=>{ $('muNum').value=Math.pow(10,parseF
 $('muNum').addEventListener('input',()=>{ const v=parseFloat($('muNum').value); if(isFinite(v)&&v>0) $('muSlider').value=Math.max(0,Math.min(3,Math.log10(v))); update(); });
 $('eStage').addEventListener('input',updateArrows);
 $('hStage').addEventListener('input',updateArrows);
+
+// ================= FEM demo (cylinder E mode, A method, P1 triangles) =================
+function femMesh(nr){
+  const nth=nr*4, nodes=[[0,0]], tris=[];
+  const id=(i,j)=>1+(i-1)*nth+((j%nth)+nth)%nth;
+  for(let i=1;i<=nr;i++) for(let j=0;j<nth;j++){ const th=2*Math.PI*j/nth; nodes.push([i/nr*Math.cos(th), i/nr*Math.sin(th)]); }
+  for(let j=0;j<nth;j++) tris.push([0,id(1,j),id(1,j+1)]);
+  for(let i=1;i<nr;i++) for(let j=0;j<nth;j++){
+    tris.push([id(i,j),id(i+1,j),id(i+1,j+1)]);
+    tris.push([id(i,j),id(i+1,j+1),id(i,j+1)]);
+  }
+  return {nodes,tris,nr,nth};
+}
+function femAssemble(mesh){
+  const N=mesh.nodes.length, Kmap=[], Mmap=[];
+  for(let i=0;i<N;i++){ Kmap.push(new Map()); Mmap.push(new Map()); }
+  const add=(mp,i,j,v)=>{ mp[i].set(j,(mp[i].get(j)||0)+v); };
+  for(const [i1,i2,i3] of mesh.tris){
+    const [x1,y1]=mesh.nodes[i1],[x2,y2]=mesh.nodes[i2],[x3,y3]=mesh.nodes[i3];
+    const d=(x2-x1)*(y3-y1)-(x3-x1)*(y2-y1), area=Math.abs(d)/2;
+    const g=[[y2-y3,x3-x2],[y3-y1,x1-x3],[y1-y2,x2-x1]].map(([gx,gy])=>[gx/d,gy/d]);
+    const idx=[i1,i2,i3];
+    for(let a=0;a<3;a++) for(let b=0;b<3;b++){
+      add(Kmap,idx[a],idx[b],area*(g[a][0]*g[b][0]+g[a][1]*g[b][1]));
+      add(Mmap,idx[a],idx[b],area/12*(a===b?2:1));
+    }
+  }
+  const toCSR=mp=>{ const rowPtr=[0],col=[],val=[];
+    for(let i=0;i<N;i++){ const ks=[...mp[i].keys()].sort((a,b)=>a-b); for(const j of ks){ col.push(j); val.push(mp[i].get(j)); } rowPtr.push(col.length); }
+    return {rowPtr,col,val,N}; };
+  return {K:toCSR(Kmap),M:toCSR(Mmap)};
+}
+function csrVec(A,x){ const y=new Float64Array(A.N);
+  for(let i=0;i<A.N;i++){ let s=0; for(let p=A.rowPtr[i];p<A.rowPtr[i+1];p++) s+=A.val[p]*x[A.col[p]]; y[i]=s; } return y; }
+function csrQuad(A,x){ const y=csrVec(A,x); let s=0; for(let i=0;i<A.N;i++) s+=x[i]*y[i]; return s; }
+function femSolve(K,M,free,rhs){
+  // Jacobi-PCG on free DOFs
+  const idx=new Map(free.map((v,i)=>[v,i])), n=free.length;
+  const diag=new Float64Array(n);
+  for(let i=0;i<n;i++){ const gi=free[i]; for(let p=K.rowPtr[gi];p<K.rowPtr[gi+1];p++) if(K.col[p]===gi) diag[i]=K.val[p]; }
+  const mul=x=>{ const xf=new Float64Array(K.N); for(let i=0;i<n;i++) xf[free[i]]=x[i];
+    const yf=csrVec(K,xf), y=new Float64Array(n); for(let i=0;i<n;i++) y[i]=yf[free[i]]; return y; };
+  let x=new Float64Array(n), r=Float64Array.from(rhs), z=new Float64Array(n), p=new Float64Array(n);
+  for(let i=0;i<n;i++){ z[i]=r[i]/diag[i]; p[i]=z[i]; }
+  let rz=0; for(let i=0;i<n;i++) rz+=r[i]*z[i];
+  const bnorm=Math.sqrt(rhs.reduce((s,v)=>s+v*v,0))||1;
+  for(let it=0;it<2000;it++){
+    const Ap=mul(p); let pAp=0; for(let i=0;i<n;i++) pAp+=p[i]*Ap[i];
+    const al=rz/pAp;
+    for(let i=0;i<n;i++){ x[i]+=al*p[i]; r[i]-=al*Ap[i]; }
+    let rn=0; for(let i=0;i<n;i++) rn+=r[i]*r[i];
+    if(Math.sqrt(rn)<1e-10*bnorm) break;
+    for(let i=0;i<n;i++) z[i]=r[i]/diag[i];
+    let rz2=0; for(let i=0;i<n;i++) rz2+=r[i]*z[i];
+    const be=rz2/rz; rz=rz2;
+    for(let i=0;i<n;i++) p[i]=z[i]+be*p[i];
+  }
+  const xf=new Float64Array(K.N); for(let i=0;i<n;i++) xf[free[i]]=x[i];
+  return xf;
+}
+function femCLN(nr,a,sigma,mu,nmax){
+  const mesh=femMesh(nr), {K,M}=femAssemble(mesh), N=mesh.nodes.length;
+  const free=[]; for(let i=0;i<N;i++){ const [x,y]=mesh.nodes[i]; if(Math.hypot(x,y)<0.999999) free.push(i); }
+  const E={0:new Float64Array(N).fill(1)}, H={}, Aall={}, R={}, L={};
+  const vint=2*Math.PI*a; // Vintegrate = integral / (2*pi*a), mesh is unit disk scaled by a
+  R[0]=vint/(sigma*csrQuad(M,E[0])*a*a);
+  for(let n=1;n<=nmax;n+=2){
+    const J=new Float64Array(N); for(let i=0;i<N;i++) J[i]=sigma*R[n-1]*E[n-1][i];
+    const rhsF=csrVec(M,J); const rhs=free.map(i=>mu*rhsF[i]*a*a);
+    const Araw=femSolve(K,M,free,rhs); // K A = mu a^2 M J on unit disk
+    const Hraw=femHField(mesh,Araw,mu,a);
+    const A=new Float64Array(N), Hn=new Float64Array(N);
+    for(let i=0;i<N;i++){ A[i]=Araw[i]+(n>1?Aall[n-2][i]:0); Hn[i]=Hraw[i]+(n>1?H[n-2][i]:0); }
+    Aall[n]=A; H[n]=Hn;
+    L[n]=csrQuad(K,A)/mu/vint;
+    if(n+1<=nmax){
+      const En=new Float64Array(N);
+      for(let i=0;i<N;i++) En[i]=-A[i]/L[n]+E[n-1][i];
+      E[n+1]=En; R[n+1]=vint/(sigma*csrQuad(M,En)*a*a);
+    }
+  }
+  return {mesh,E,H,R,L};
+}
+function femHField(mesh,A,mu,a){
+  // nodal H_theta from element gradients (area-weighted average), sign: H_theta = -(1/mu) dA/dr
+  const N=mesh.nodes.length, hx=new Float64Array(N), hy=new Float64Array(N), w=new Float64Array(N);
+  for(const [i1,i2,i3] of mesh.tris){
+    const [x1,y1]=mesh.nodes[i1],[x2,y2]=mesh.nodes[i2],[x3,y3]=mesh.nodes[i3];
+    const d=(x2-x1)*(y3-y1)-(x3-x1)*(y2-y1), area=Math.abs(d)/2;
+    const g=[[y2-y3,x3-x2],[y3-y1,x1-x3],[y1-y2,x2-x1]].map(([gx,gy])=>[gx/d,gy/d]);
+    const idx=[i1,i2,i3];
+    let gx=0,gy=0; for(let a=0;a<3;a++){ gx+=g[a][0]*A[idx[a]]; gy+=g[a][1]*A[idx[a]]; }
+    // H = (1/mu) * (dA/dy, -dA/dx) for A=A_z z-hat: Hx=(1/mu)dAz/dy, Hy=-(1/mu)dAz/dx
+    for(const i of idx){ hx[i]+=gy/mu*area; hy[i]+=-gx/mu*area; w[i]+=area; }
+  }
+  const Ht=new Float64Array(N);
+  for(let i=0;i<N;i++){ const [x,y]=mesh.nodes[i], r=Math.hypot(x,y);
+    Ht[i]=r<1e-12?0:(-(hx[i]/w[i])*y+(hy[i]/w[i])*x)/(r*a); }
+  return Ht;
+}
+let femState=null;
+function femUpdate(){
+  const {params,nmax}=readControls();
+  const {a,sigma,mu}=params, nr=+$('femMesh').value;
+  const res=femCLN(nr,a,sigma,mu,nmax); femState=res;
+  const {R,L}=res, ana=ladderClosed('cylE',0,a,sigma,mu,nmax);
+  // stage select
+  const sel=$('femStage'), prev=sel.value; sel.innerHTML='';
+  const stages=[...Object.keys(res.E).map(k=>'E'+k),...Object.keys(res.H).map(k=>'H'+k)].sort((x,y)=>(+x.slice(1))-(+y.slice(1)));
+  for(const s of stages){ const o=document.createElement('option'); o.value=s; o.textContent=s[0]+sub(+s.slice(1)); sel.appendChild(o); }
+  sel.value=stages.includes(prev)?prev:(stages.find(s=>s[0]==='H')||stages[0]);
+  femDrawField(); femDrawTable(R,L,ana,params,nmax); femDrawZ(R,L,params,nmax);
+}
+function femDrawField(){
+  if(!femState) return;
+  const cv=$('femCanvas'), ctx=setupCanvas(cv), W=cv.width, Hh=cv.height;
+  ctx.clearRect(0,0,W,Hh);
+  const key=$('femStage').value, isE=key[0]==='E', F=isE?femState.E[+key.slice(1)]:femState.H[+key.slice(1)];
+  const mesh=femState.mesh, cx=W/2, cy=Hh/2, S=Math.min(W,Hh)/2-26;
+  let mx=0; for(const v of F) mx=Math.max(mx,Math.abs(v)); if(mx===0) mx=1;
+  const stops=isE?[[255,245,240],[254,204,172],[252,141,89],[215,48,31],[103,0,13]]:[[247,251,255],[198,219,239],[107,174,214],[33,113,181],[8,48,107]];
+  for(const [i1,i2,i3] of mesh.tris){
+    const v=(Math.abs(F[i1])+Math.abs(F[i2])+Math.abs(F[i3]))/3/mx;
+    ctx.fillStyle=cmapColor(stops,v); ctx.beginPath();
+    [i1,i2,i3].forEach((idx,k)=>{ const [x,y]=mesh.nodes[idx]; const px=cx+S*x, py=cy-S*y; k?ctx.lineTo(px,py):ctx.moveTo(px,py); });
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle='rgba(60,70,85,0.18)'; ctx.lineWidth=0.5;
+  for(const [i1,i2,i3] of mesh.tris){ ctx.beginPath();
+    [i1,i2,i3,i1].forEach((idx,k)=>{ const [x,y]=mesh.nodes[idx]; const px=cx+S*x, py=cy-S*y; k?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.stroke(); }
+  ctx.strokeStyle='#1c2430'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(cx,cy,S,0,2*Math.PI); ctx.stroke();
+  ctx.fillStyle=isE?RED:BLUE; ctx.font='bold 15px sans-serif';
+  ctx.fillText((isE?'E':'H')+sub(+key.slice(1))+'  max='+fmt(mx,3)+(isE?' V/m':' A/m'),cx-S,26);
+  // colorbar
+  const bx=cx+S+14, by=cy-S, bh=2*S;
+  for(let i=0;i<60;i++){ ctx.fillStyle=cmapColor(stops,1-i/60); ctx.fillRect(bx,by+bh*i/60,12,bh/60+1); }
+  ctx.fillStyle='#1c2430'; ctx.font='12px sans-serif';
+  ctx.fillText(fmt(mx,2),bx+16,by+10); ctx.fillText('0',bx+16,by+bh);
+}
+function femDrawTable(R,L,ana,params,nmax){
+  const {a,sigma,mu}=params;
+  let h='<tr><th>'+t('stage')+'</th><th>R [Ω]</th><th>'+t('femAnalytic')+'</th><th>'+t('femRelErr')+'</th><th>L [H]</th><th>'+t('femAnalytic')+'</th><th>'+t('femRelErr')+'</th></tr>';
+  for(let k=0;k<=nmax;k++){
+    const r=R[k], l=L[k], ra=ana.R[k], la=ana.L[k];
+    const re=(r!==undefined&&ra)?Math.abs(r-ra)/ra:null, le=(l!==undefined&&la)?Math.abs(l-la)/la:null;
+    h+='<tr><td>'+k+'</td><td>'+(r===undefined?'—':fmt(r,5))+'</td><td>'+(ra?fmt(ra,5):'—')+'</td><td>'+(re===null?'—':(re*100).toFixed(2)+'%')+'</td><td>'+(l===undefined?'—':fmt(l,5))+'</td><td>'+(la?fmt(la,5):'—')+'</td><td>'+(le===null?'—':(le*100).toFixed(2)+'%')+'</td></tr>';
+  }
+  $('femTable').innerHTML=h;
+}
+function femDrawZ(R,L,params,nmax){
+  const cv=$('femZCanvas'), ctx=setupCanvas(cv);
+  const x0=64,y0=18,w=cv.width-90,h=cv.height-56;
+  const f0=1/(Math.PI*params.mu*params.sigma*params.a*params.a);
+  let lx0=Math.log10(f0)-3, lx1=Math.log10(f0)+4;
+  const pts=[];
+  for(let i=0;i<=240;i++){ const f=Math.pow(10,lx0+(lx1-lx0)*i/240), s={re:0,im:2*Math.PI*f};
+    const zl=zLadder(s,R,L,'E'), ze=zExact(s,'cylE',0,params);
+    pts.push([f,Math.hypot(zl.re,zl.im),Math.hypot(ze.re,ze.im),Math.abs(zl.re-ze.re)+Math.abs(zl.im-ze.im)]); }
+  let lo=Infinity,hi=-Infinity,maxErr=0;
+  for(const [f,zl,ze] of pts){ lo=Math.min(lo,Math.log10(zl),Math.log10(ze)); hi=Math.max(hi,Math.log10(zl),Math.log10(ze)); }
+  for(const [f,zl,ze] of pts){ const ze2=ze; maxErr=Math.max(maxErr,Math.abs(zl-ze2)/ze2); }
+  lo=Math.floor(lo); hi=Math.ceil(hi);
+  const X=f=>x0+w*(Math.log10(f)-lx0)/(lx1-lx0), Y=v=>y0+h*(hi-Math.log10(v))/(hi-lo);
+  axes(ctx,x0,y0,w,h,'f [Hz]','|Z| [Ω]');
+  ctx.font='12px sans-serif'; ctx.fillStyle='#1c2430';
+  for(let e=lo;e<=hi;e++){ ctx.fillText('10'+sup(e<0?'-':'')+(e<0?sup(-e):sup(e)),x0-34,Y(Math.pow(10,e))+4); }
+  const plot=(idx,color,dash,lw)=>{ ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.setLineDash(dash); ctx.beginPath();
+    pts.forEach((p,i)=>{ const px=X(p[0]),py=Y(p[idx]); i?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.stroke(); ctx.setLineDash([]); };
+  plot(2,'#222',[],3.4); plot(1,RED,[10,6],3.0);
+  legend(ctx,x0+14,y0+14,[[t('exact'),'#222',[]],[t('ladderApprox')+' (FEM)',RED,[10,6]]]);
+  $('femErr').textContent=(maxErr*100).toFixed(2)+'%';
+}
+
+$('femMesh').addEventListener('input',femUpdate);
+$('femStage').addEventListener('input',femDrawField);
 update();
+femUpdate();
 </script>
 </body>
 </html>
