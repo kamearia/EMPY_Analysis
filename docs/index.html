@@ -534,6 +534,7 @@ function drawZ(mk,n,params,R,L,mode){
     let m=0; for(let i=0;i<=10;i++) m=Math.max(m,relErr(f0*Math.pow(10,lx1-1+i/10)));
     if(m>=0.1) break; lx1+=1;
   }
+  lx1=Math.min(9,lx1+1); // one more decade so the separation is unmistakable
   const lx0=-3, N=240, fs=[], zl=[], ze=[];
   let maxErr=0;
   for(let i=0;i<N;i++){
