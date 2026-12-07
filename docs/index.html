@@ -44,6 +44,7 @@
   <p>渦電流場を等価回路（ラダー回路）で表す CLN法を、解析モデルで触って確かめるページです。</p>
   <p>静的な場を繰り返し解き、各段のエネルギー積分から素子値 R, L を得ます。段数を増やすほど、インピーダンス Z(f) は厳密解に近づきます。このページでは平板，円柱，球の種々のモードの解析解からCLNを構築します。</p>
   <p>原論文: A. Kameari et al., “Cauer Ladder Network Representation of Eddy-Current Fields for Model Order Reduction Using Finite-Element Method,” <i>IEEE Trans. Magn.</i> 54(3), 2018. <a href="https://doi.org/10.1109/TMAG.2017.2743224">doi:10.1109/TMAG.2017.2743224</a></p>
+  <p id="visitCount" style="text-align:right;font-size:13px;color:var(--mut);margin:2px 0 0"></p>
 </header>
 <main>
   <div class="controls">
@@ -120,7 +121,6 @@
 <footer>
   <p>計算はすべてブラウザ内で行われます（解析モデルの A法・単項式級数ソルバを再現し、原ノートブックの数値と照合済み）。任意形状への拡張は有限要素法による CLN法で、原論文をご覧ください。</p>
   <p>ソースコード: <a href="https://github.com/kamearia/EMPY_Analysis">github.com/kamearia/EMPY_Analysis</a></p>
-  <p id="visitCount"></p>
 </footer>
 <script>
 // Access counting (GoatCounter) on the public GitHub Pages site only.
