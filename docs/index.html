@@ -100,7 +100,7 @@
     <div class="card">
       <h2>インピーダンス Z(f)<span class="sub">導体表面の電場E／磁場H。ラダー近似 vs 厳密解</span></h2>
       <canvas id="zCanvas" width="920" height="560"></canvas>
-      <p class="note">最大相対誤差（表示範囲）: <span class="err" id="zErr"></span>　段数を増やすと誤差が下がります。</p>
+      <p class="note">最大相対誤差（表示範囲）: <span class="err" id="zErr"></span>　段数を増やすと誤差が下がります。表皮深さ δ = √(2/(ωμσ)) = √(1/(πfμσ))、破線は δ = a となる周波数です。周波数範囲は、ラダー近似のずれが見えるまで自動で広がります。</p>
     </div>
     <div class="card">
       <h2>固有関数分布<span class="sub">E<sub>n</sub>(ξ), H<sub>n</sub>(ξ)（ξ = r/a、各段の最大値で正規化）</span></h2>
@@ -527,10 +527,17 @@ function drawZ(mk,n,params,R,L,mode){
   const cv=$('zCanvas'), ctx=setupCanvas(cv);
   const {a,sigma,mu}=params;
   const f0=1/(Math.PI*mu*sigma*a*a);
-  const N=240, fs=[], zl=[], ze=[];
+  // extend the upper frequency until the ladder deviation becomes visible (>=1%)
+  const relErr=f=>{ const s=cplx(0,2*Math.PI*f); const a1=zLadder(s,R,L,mode), a2=zExact(s,mk,n,params); return Math.hypot(a1.re-a2.re,a1.im-a2.im)/Math.hypot(a2.re,a2.im); };
+  let lx1=3;
+  while(lx1<9){
+    let m=0; for(let i=0;i<=10;i++) m=Math.max(m,relErr(f0*Math.pow(10,lx1-1+i/10)));
+    if(m>=0.01) break; lx1+=1;
+  }
+  const lx0=-3, N=240, fs=[], zl=[], ze=[];
   let maxErr=0;
   for(let i=0;i<N;i++){
-    const f=f0*Math.pow(10,-3+6*i/(N-1)); fs.push(f);
+    const f=f0*Math.pow(10,lx0+(lx1-lx0)*i/(N-1)); fs.push(f);
     const s=cplx(0,2*Math.PI*f);
     const a1=zLadder(s,R,L,mode), a2=zExact(s,mk,n,params);
     zl.push(a1); ze.push(a2);
