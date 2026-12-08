@@ -27,13 +27,16 @@
   .card h2 .sub{font-size:12px;color:var(--mut);font-weight:400;margin-left:8px}
   canvas{width:100%;height:auto;display:block}
   table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
-  #femTable{table-layout:fixed;font-size:12px}
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #femTable{font-size:12px;min-width:620px}
   .qbtn{width:26px;height:26px;border-radius:50%;border:2px solid #35507a;background:#fff;color:#35507a;font-weight:700;font-size:15px;cursor:pointer;vertical-align:middle;margin-left:8px;padding:0;line-height:1}
   .qbtn:hover{background:#35507a;color:#fff}
   .helpPanel{display:none;background:#f4f7fc;border:1px solid #c9d6ee;border-radius:8px;padding:10px 14px;margin:8px 0;font-size:14px;line-height:1.6;color:#1c2430}
   .helpPanel .q{font-weight:700;margin-top:8px}
   .helpPanel .q:first-child{margin-top:0}
-  #femTable th,#femTable td{padding:4px 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #femTable th,#femTable td{padding:4px 5px;white-space:nowrap}
+  #rlTable{min-width:340px}
+  @media (max-width:640px){#femTable{font-size:11px;min-width:560px}#femTable th,#femTable td{padding:3px 4px}table{font-size:12px}}
   th,td{border-bottom:1px solid #eef1f6;padding:4px 6px;text-align:right}
   th{color:var(--mut);font-weight:600;text-align:right}
   td:first-child,th:first-child{text-align:center}
@@ -209,7 +212,7 @@
     <canvas id="femCanvas" width="920" height="430"></canvas>
     <canvas id="femZCanvas" width="760" height="340"></canvas>
     <canvas id="femErrCanvas" width="760" height="300"></canvas>
-    <table id="femTable"></table>
+    <div class="tblwrap"><table id="femTable"></table></div>
     <p class="note"><span data-i18n="femErrLabel">最大相対誤差（表示範囲）</span>: <span class="err" id="femErr"></span></p>
     <p class="note"><a href="cln_fem_demo.py" download data-i18n="femDownload">Python 実行ファイル（cln_fem_demo.py）をダウンロード</a></p>
   </div>
