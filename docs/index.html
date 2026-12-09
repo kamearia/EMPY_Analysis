@@ -76,7 +76,6 @@ html{scroll-behavior:smooth}
       <li><a href="#secArrows" data-i18n="arrows">固有関数の矢印図</a></li>
       <li><a href="#secFem" data-i18n="femTitle">FEMデモ（円柱 Eモード）</a></li>
       <li><a href="#secRel" data-i18n="relTitle">厳密解・解析CLN・FEM解・FEM CLNの関係</a></li>
-      <li><a href="#secPass" data-i18n="passTitle">CLN法の受動性（passivity）の証明</a></li>
     </ol>
   </div>
   <div class="controls">
@@ -268,35 +267,6 @@ html{scroll-behavior:smooth}
     <p class="note" data-i18n="relChartNote">黒：FEM解 Z_h の誤差、赤破線：FEM CLN（現在の段数）の誤差、灰点線：解析CLN（同段数）の誤差。縦軸は符号付き相対誤差（symlog 表示）です。</p>
     <p class="note" data-i18n="relP3">ゼロ点の原因：δF0 と δF1 の符号が逆であることです。δF0&gt;0 は、円を内接多角形で近似することによる面積不足で、R0 を過大評価します（a/20、円周80分割で +0.103%）。δF1&lt;0 は離散化誤差で、実数 s では FEM解はエネルギー最小化により Z の下側の bound になります（幾何が正確な場合）。低 s では幾何誤差が勝って δZ_h&gt;0、高 s では離散化誤差が勝って δZ_h&lt;0 となり、その境界 s≈6.3×10⁴ で δZ_h=0 になります。FEM CLN は Z_h を挟むため、その誤差も同じ s 付近で 0 を横切り、|誤差| の谷（ゼロ点）として現れます。N を増やすとゼロ点は Z_h の交点に近づきます。</p>
     <p class="note" data-i18n="relP4">まとめ：解析CLNの誤差は打切りのみで、ゼロ点は現れません。FEM CLNの誤差ゼロ点は、FEM解自体が厳密解と交わることの反映であり、メッシュ誤差の符号変化が原因です。ゼロ点付近で誤差が小さいのは偶然の打消しであり、精度の保証ではありません。メッシュを細かくすると δF0 と δF1 が同じ割合で小さくなるため、ゼロ点の位置はほぼ変わらず、誤差の大きさだけが下がります。</p>
-  </div>
-  <div class="card" id="secPass" style="margin-top:16px">
-    <h2><span data-i18n="passTitle">CLN法の受動性（passivity）の証明</span><button class="qbtn" data-help="passHelp" title="Q&amp;A">?</button><span class="sub" data-i18n="passSub">場レベルの証明：各段で正のエネルギーを取り出し、残りも正</span></h2>
-    <div id="passHelp" class="helpPanel">
-      <p class="q">Q. <span data-i18n="psq1q">Lanczos法との関係は？</span></p>
-      <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="psq1a">CLNはエネルギー内積に関する対称Lanczos法に対応し、そのため受動性が保たれます。両側Lanczos法（PVL）は受動性を保証しません。PRIMAはArnoldi法と合同変換により受動性を保証します。</span></p>
-      <p class="q">Q. <span data-i18n="psq2q">離散化誤差で受動性は壊れませんか？</span></p>
-      <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="psq2a">壊れません。離散FEM系それ自体が受動的であり、メッシュ誤差は残り δZ に吸収されます。誤差は Z の精度を下げますが、素子値の正値性は保たれます。条件は、対称性を保つ離散化、エネルギー恒等式が成り立つ程度に正確な解法、非線形の場合は正の微分透磁率です。</span></p>
-      <p class="q"><span data-i18n="qaAsk">質問を送る</span></p>
-      <textarea class="qaText" rows="3" style="width:100%;box-sizing:border-box" data-i18n-ph="qaPh"></textarea>
-      <p style="margin:6px 0"><button class="qaSendBtn" data-panel="passTitle" style="padding:6px 14px;cursor:pointer"><span data-i18n="qaSend">メールで質問を送る</span></button> <span class="note" data-i18n="qaNote">質問と回答はこの Q&A に公開されます。回答は Muse（AI）が作成し、通常は30分〜1時間ほどで反映されます。</span></p>
-    </div>
-    <p class="note" data-i18n="passP1">問題設定：導体表面インピーダンス Z(s)（実数 s&gt;0）を考えます。CLN再帰は各段で場 E_n, H_n を作り、素子値をエネルギー積分 R_n = 1/∫σE_n²、L_n = ∫μH_n²（表面積で正規化）で定めます。示すのは、すべての素子値が正になり、有限段で打ち切ってもラダーが受動回路になることです。</p>
-        <p class="note"><b data-i18n="passFigTitle">逐次の説明（図と回路、円柱 Eモード）</b></p>
-    <div class="controls" style="margin:8px 0">
-      <div class="ctl"><button id="passPrev" style="padding:6px 14px;cursor:pointer">← <span data-i18n="passPrev">前の段</span></button></div>
-      <div class="ctl"><span id="passStepLabel" style="font-weight:700"></span></div>
-      <div class="ctl"><button id="passNext" style="padding:6px 14px;cursor:pointer"><span data-i18n="passNext">次の段</span> →</button></div>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;gap:12px">
-      <canvas id="passProf" width="440" height="300" style="flex:1 1 320px;max-width:100%"></canvas>
-      <div id="passCircuit" style="flex:1 1 320px;min-width:280px"></div>
-    </div>
-    <p class="note" id="passStepText"></p>
-<p class="note" data-i18n="passP2">証明 (1) 各段の素子値は正：σ&gt;0、μ&gt;0 のもとで ∫σE_n²&gt;0、∫μH_n²&gt;0（場が恒等的に0でない限り）。よって R_n&gt;0、L_n&gt;0 です。</p>
-    <p class="note" data-i18n="passP3">証明 (2) 残りの正値性：段を1つ取り出した残り Z_{n+1}(s) は、残りの場問題の表面インピーダンスです。エネルギー恒等式 ∫σE² + s∫μH² =（表面を通る電力）から、実数 s&gt;0 で Z_{n+1}(s)&gt;0 が得られます。すなわち残りも受動的なインピーダンスです。</p>
-    <p class="note" data-i18n="passP4">証明 (3) 帰納法：(1) と (2) により全段で素子値は正であり、有限段で打ち切ってもラダーは受動回路になります。打切り誤差の符号は残り δZ の符号で決まり、実軸上で一側性になります（素子数 N と N+1 による挟み込み）。</p>
-    <p class="note" data-i18n="passP5">証明 (4) FEMでも成立：離散系は curl-curl 行列 K（半正定値）と質量行列 M（正定値）からなり、それ自体が受動的です。Galerkin離散化はエネルギー恒等式を保つため、同じ証明が離散場にそのまま適用できます。離散化誤差は場を変えますが、各段のエネルギー積分は依然として正であり、誤差は残り δZ に吸収されます。したがってメッシュ誤差は Z の精度を下げますが、受動性は壊れません。</p>
-    <p class="note" data-i18n="passP6">条件と意義：保証の条件は、対称性を保つ離散化（σ&gt;0、μ&gt;0）、エネルギー恒等式が成り立つ程度に正確な静的解法、非線形の場合は凍結した微分透磁率 μ_diff&gt;0 です。非対称な定式化やエネルギー恒等式を壊す境界条件の扱いでは保証されません。この証明は行列の Stieltjes 性による証明と等価ですが、場レベルで述べるため A-φ ゲージ射影や T-Ω 形式にも直接適用でき、打切り誤差の符号（一側性）まで与えます。</p>
   </div>
 </main>
 <footer>
@@ -1341,7 +1311,7 @@ function passElems(R,L,nmax){ const el=[]; for(let k=0;k<=nmax;k++){ if(k in R) 
 function passTail(elems,from,s){ let t=elems[elems.length-1].t==='R'?elems[elems.length-1].v:s*elems[elems.length-1].v;
   for(let i=elems.length-2;i>=from;i--){ const e=elems[i]; const v=e.t==='R'?e.v:s*e.v; t=e.t==='R'?v+t:1/(1/v+1/t); } return t; }
 function drawPassStep(){
-  if(!state) return;
+  if(!state||!$('passProf')) return;
   const {params,nmax}=state;
   const mk='cylE', n=1;
   const {E,H,R,L}=buildCLN(mk,n,params,nmax);
@@ -1409,8 +1379,8 @@ function drawPassStep(){
   const tpl=e.t==='R'?t('passStepE'):t('passStepH');
   $('passStepText').textContent=tpl.replaceAll('{k}',e.k).replaceAll('{kp1}',e.k+1).replaceAll('{v}',fmt(e.v,4)).replaceAll('{e}',fmt(1/e.v,4)).replaceAll('{rem}',fmt(rem,4)).replaceAll('{zk}',fmt(zk,4)).replaceAll('{z}',fmt(zx,4));
 }
-$('passPrev').addEventListener('click',()=>{ passK--; drawPassStep(); });
-$('passNext').addEventListener('click',()=>{ passK++; drawPassStep(); });
+if($('passPrev')) $('passPrev').addEventListener('click',()=>{ passK--; drawPassStep(); });
+if($('passNext')) $('passNext').addEventListener('click',()=>{ passK++; drawPassStep(); });
 
 function update(){
   const {mk,n,m,params,nmax}=readControls();
