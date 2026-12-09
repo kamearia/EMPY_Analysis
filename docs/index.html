@@ -56,9 +56,9 @@ html{scroll-behavior:smooth}
 .toc a{color:#1a5fb4;text-decoration:none}
 .toc a:hover{text-decoration:underline}
 
-  #zCanvas{max-width:620px} #zErrCanvas{max-width:620px} #zBracketCanvas{max-width:620px}
+  #zCanvas{max-width:580px} #zErrCanvas{max-width:580px} #zBracketCanvas{max-width:580px}
   #profCanvas{max-width:620px} #arrowCanvas{max-width:600px}
-  #femCanvas{max-width:560px} #femZCanvas{max-width:520px} #femErrCanvas{max-width:520px}
+  #femCanvas{max-width:420px} #femZCanvas{max-width:420px} #femErrCanvas{max-width:420px}
   #relCanvas{max-width:620px}
   .card{padding:10px 12px} .note{font-size:12.5px;margin:6px 0}
   #femTable th,#femTable td{padding:2px 4px}
@@ -251,9 +251,13 @@ html{scroll-behavior:smooth}
       </div>
       <span class="note" data-i18n="femNote">円断面を三角形要素（P1）で分割し、静的な A 法の解を繰り返して素子値を得ます。a・σ・μr は上の設定を使います。メッシュを細かくすると解析解の κ に近づきます。</span>
     </div>
-    <canvas id="femCanvas" width="920" height="430"></canvas>
-    <canvas id="femZCanvas" width="760" height="340"></canvas>
-    <canvas id="femErrCanvas" width="760" height="300"></canvas>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start">
+      <canvas id="femCanvas" width="920" height="430" style="flex:1 1 340px;max-width:420px"></canvas>
+      <div style="flex:1 1 340px;min-width:300px">
+        <canvas id="femZCanvas" width="760" height="340"></canvas>
+        <canvas id="femErrCanvas" width="760" height="300"></canvas>
+      </div>
+    </div>
     <div class="tblwrap"><table id="femTable"></table></div>
     <p class="note"><span data-i18n="femErrLabel">最大相対誤差（表示範囲）</span>: <span class="err" id="femErr"></span></p>
     <p class="note"><a href="cln_fem_demo.py" download data-i18n="femDownload">Python 実行ファイル（cln_fem_demo.py）をダウンロード</a></p>
