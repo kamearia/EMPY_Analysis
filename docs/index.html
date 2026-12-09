@@ -37,7 +37,7 @@
   .helpPanel .q:first-child{margin-top:0}
   #femTable th,#femTable td{padding:4px 5px;white-space:nowrap}
   #rlTable{min-width:340px}
-  @media (max-width:640px){#femTable{font-size:11px;min-width:520px}#femTable th,#femTable td{padding:3px 4px}table{font-size:12px}}
+  @media (max-width:640px){table{font-size:10.5px;table-layout:fixed;width:100%}#rlTable{min-width:0}#femTable{font-size:10.5px;min-width:0;width:100%}th,td{padding:2px 2px;overflow-wrap:break-word}#femTable th,#femTable td{padding:2px 2px;white-space:normal}#rlTable th:nth-child(1),#femTable th:nth-child(1){width:9%}#femTable th:nth-child(4),#femTable th:nth-child(7){width:13%}}
   th,td{border-bottom:1px solid #eef1f6;padding:3px 5px;text-align:right}
   th{color:var(--mut);font-weight:600;text-align:right}
   td:first-child,th:first-child{text-align:center}
@@ -699,10 +699,11 @@ function sub(k){ return String(k).split('').map(d=>'₀₁₂₃₄₅₆₇₈�
 
 function drawTable(R,L,params,nmax){
   const {a,sigma,mu}=params;
+  const fd=window.innerWidth<=640?3:4;
   let h='<tr><th>'+t('stage')+'</th><th>R [Ω]</th><th>(R=κ/aσ)<br>κ</th><th>L [H]</th><th>(L=aμ/κ)<br>κ</th></tr>';
   for(let k=0;k<=nmax;k++){
     const r=k in R?R[k]:null, l=k in L?L[k]:null;
-    h+=`<tr><td>${k}</td><td>${r===null?'—':fmt(r,4)}</td><td>${r===null?'—':Math.round(r*a*sigma)}</td><td>${l===null?'—':fmt(l,4)}</td><td>${l===null?'—':Math.round(a*mu/l)}</td></tr>`;
+    h+=`<tr><td>${k}</td><td>${r===null?'—':fmt(r,fd)}</td><td>${r===null?'—':Math.round(r*a*sigma)}</td><td>${l===null?'—':fmt(l,fd)}</td><td>${l===null?'—':Math.round(a*mu/l)}</td></tr>`;
   }
   $('rlTable').innerHTML=h;
   const allPos=Object.values(R).every(v=>v>0)&&Object.values(L).every(v=>v>0);
@@ -1860,13 +1861,14 @@ function femDrawField(){
 }
 function femDrawTable(R,L,ana,params,nmax){
   const {a,sigma,mu}=params;
+  const fd=window.innerWidth<=640?3:4;
   if(femState.s0){
     const {R:Rs,L:Ls,F}=femState.s0, s0=femState.s0val;
     const g=Math.sqrt(s0*mu*sigma), zex=(g/sigma)*besselIRatio(0,{re:g*a,im:0}).re;
     let h='<tr><th>'+t('stage')+'</th><th>R(s0) [Ω]</th><th>L(s0) [H]</th></tr>';
     const mx=Math.max(...Object.keys(Rs).map(Number),...Object.keys(Ls).map(Number));
-    for(let k=0;k<=mx;k++) h+='<tr><td>'+k+'</td><td>'+(Rs[k]===undefined?'—':fmt(Rs[k],4))+'</td><td>'+(Ls[k]===undefined?'—':fmt(Ls[k],4))+'</td></tr>';
-    h+='<tr><td colspan="3">Z(s0): FEM '+fmt(F[0],4)+' Ω / '+t('exact')+' '+fmt(zex,4)+' Ω ('+(Math.abs(F[0]-zex)/zex*100).toFixed(2)+'%)</td></tr>';
+    for(let k=0;k<=mx;k++) h+='<tr><td>'+k+'</td><td>'+(Rs[k]===undefined?'—':fmt(Rs[k],fd))+'</td><td>'+(Ls[k]===undefined?'—':fmt(Ls[k],fd))+'</td></tr>';
+    h+='<tr><td colspan="3">Z(s0): FEM '+fmt(F[0],fd)+' Ω / '+t('exact')+' '+fmt(zex,fd)+' Ω ('+(Math.abs(F[0]-zex)/zex*100).toFixed(2)+'%)</td></tr>';
     $('femTable').innerHTML=h;
     return;
   }
@@ -1874,7 +1876,7 @@ function femDrawTable(R,L,ana,params,nmax){
   for(let k=0;k<=nmax;k++){
     const r=R[k], l=L[k], ra=ana.R[k], la=ana.L[k];
     const re=(r!==undefined&&ra)?Math.abs(r-ra)/ra:null, le=(l!==undefined&&la)?Math.abs(l-la)/la:null;
-    h+='<tr><td>'+k+'</td><td>'+(r===undefined?'—':fmt(r,4))+'</td><td>'+(ra?fmt(ra,4):'—')+'</td><td>'+(re===null?'—':(re*100).toFixed(2)+'%')+'</td><td>'+(l===undefined?'—':fmt(l,4))+'</td><td>'+(la?fmt(la,4):'—')+'</td><td>'+(le===null?'—':(le*100).toFixed(2)+'%')+'</td></tr>';
+    h+='<tr><td>'+k+'</td><td>'+(r===undefined?'—':fmt(r,fd))+'</td><td>'+(ra?fmt(ra,fd):'—')+'</td><td>'+(re===null?'—':(re*100).toFixed(2)+'%')+'</td><td>'+(l===undefined?'—':fmt(l,fd))+'</td><td>'+(la?fmt(la,fd):'—')+'</td><td>'+(le===null?'—':(le*100).toFixed(2)+'%')+'</td></tr>';
   }
   $('femTable').innerHTML=h;
 }
@@ -1952,6 +1954,9 @@ femSLabel();
 document.querySelectorAll('.qbtn[data-help]').forEach(b=>b.addEventListener('click',()=>{ const d=$(b.dataset.help); d.style.display=d.style.display==='block'?'none':'block'; }));
 document.querySelectorAll('.qaSendBtn').forEach(b=>b.addEventListener('click',()=>{ const ta=b.closest('.helpPanel').querySelector('.qaText'); const q=ta.value.trim(); if(!q) return; const subj=t('qaSubj')+'（'+t(b.dataset.panel)+'）'; location.href='mailto:kameari-cln@muse.ai?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(q); }));
 $('femStage').addEventListener('input',femDrawField);
+let lastNarrow=window.innerWidth<=640, rzTimer=null;
+window.addEventListener('resize',()=>{ const n=window.innerWidth<=640; if(n===lastNarrow) return; lastNarrow=n;
+  clearTimeout(rzTimer); rzTimer=setTimeout(()=>{ update(); femUpdate(); },250); });
 update();
 femUpdate();
 
