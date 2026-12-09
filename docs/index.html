@@ -1685,14 +1685,14 @@ function femUpdate(){
   drawRelPanel();
 }
 
-function femHFromU(u,s0,mu){
+function femHFromU(u,s0,mu,a){
   const mesh=femState.mesh, N=mesh.nodes.length, H=new Float64Array(N), W=new Float64Array(N);
   for(const [i1,i2,i3] of mesh.tris){
     const [x1,y1]=mesh.nodes[i1],[x2,y2]=mesh.nodes[i2],[x3,y3]=mesh.nodes[i3];
     const d=(x2-x1)*(y3-y1)-(x3-x1)*(y2-y1); if(d===0) continue;
     const gx=((u[i2]-u[i1])*(y3-y1)-(u[i3]-u[i1])*(y2-y1))/d;
     const gy=((u[i3]-u[i1])*(x2-x1)-(u[i2]-u[i1])*(x3-x1))/d;
-    const hv=Math.hypot(gx,gy)/(s0*mu), ar=Math.abs(d)/2;
+    const hv=Math.hypot(gx,gy)/(s0*mu*a), ar=Math.abs(d)/2;
     for(const i of [i1,i2,i3]){ H[i]+=hv*ar; W[i]+=ar; }
   }
   for(let i=0;i<N;i++) H[i]=W[i]?H[i]/W[i]:0;
@@ -1704,7 +1704,7 @@ function femDrawField(){
   ctx.clearRect(0,0,W,Hh);
   const key=$('femStage').value, isE=key[0]==='E', kk=+key.slice(1);
   let F;
-  if(femState.s0){ const j=isE?kk/2:(kk-1)/2; F=isE?femState.s0.U[j]:femHFromU(femState.s0.U[j],femState.s0val,state.params.mu); }
+  if(femState.s0){ const j=isE?kk/2:(kk-1)/2; F=isE?femState.s0.U[j]:femHFromU(femState.s0.U[j],femState.s0val,state.params.mu,state.params.a); }
   else F=isE?femState.E[kk]:femState.H[kk];
   const mesh=femState.mesh, cx=W/2, cy=Hh/2, S=Math.min(W,Hh)/2-26;
   let mx=0; for(const v of F) mx=Math.max(mx,Math.abs(v)); if(mx===0) mx=1;
