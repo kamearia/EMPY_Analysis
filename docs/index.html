@@ -701,7 +701,7 @@ function setupCanvas(cv){
 function axes(ctx,x0,y0,w,h,xlabel,ylabel){
   ctx.strokeStyle='#7c8698'; ctx.lineWidth=1.6;
   ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0,y0+h); ctx.lineTo(x0+w,y0+h); ctx.stroke();
-  ctx.fillStyle='#1c2430'; ctx.font='bold 14px sans-serif';
+  ctx.fillStyle='#1c2430'; ctx.font='bold 16px sans-serif';
   ctx.textAlign='center'; ctx.fillText(xlabel,x0+w/2,y0+h+36); ctx.textAlign='left';
   ctx.save(); ctx.translate(16,y0+h/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center'; ctx.fillText(ylabel,0,0); ctx.restore();
 }
@@ -750,7 +750,7 @@ function drawZ(mk,n,params,R,L,mode){
     legend(ctx,x0+14,y0+16,[[t('exact'),'#222',[]],[t('ladderApprox'),RED,[10,6]]]);
     ctx.strokeStyle='#9fb0cc'; ctx.lineWidth=1.6; ctx.setLineDash([4,4]);
     ctx.beginPath(); ctx.moveTo(X(marker),y0); ctx.lineTo(X(marker),y0+h); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle='#1c2430'; ctx.font='bold 13px sans-serif'; ctx.fillText('γa=1',X(marker)+5,y0+18);
+    ctx.fillStyle='#1c2430'; ctx.font='bold 15px sans-serif'; ctx.fillText('γa=1',X(marker)+5,y0+18);
   } else {
     // |Z| panel
     const h=240;
@@ -767,7 +767,7 @@ function drawZ(mk,n,params,R,L,mode){
     const phl=zl.map(z=>Math.atan2(z.im,z.re)*180/Math.PI);
     const pmin=Math.min(0,...ph,...phl)-5, pmax=Math.max(95,...ph,...phl)+5;
     const Yp=v=>y1+h1-(v-pmin)/(pmax-pmin)*h1;
-    ctx.strokeStyle='#d5dce8'; ctx.lineWidth=1.2; ctx.font='13px sans-serif';
+    ctx.strokeStyle='#d5dce8'; ctx.lineWidth=1.2; ctx.font='15px sans-serif';
     for(const gv of [0,45,90]){ ctx.beginPath(); ctx.moveTo(x0,Yp(gv)); ctx.lineTo(x0+w,Yp(gv)); ctx.stroke(); ctx.fillStyle='#1c2430'; ctx.fillText(gv+'°',x0-34,Yp(gv)+4); }
     // x decade ticks under phase panel
     ctx.strokeStyle='#e2e8f2'; ctx.fillStyle='#1c2430';
@@ -777,7 +777,7 @@ function drawZ(mk,n,params,R,L,mode){
     // f0 marker
     ctx.strokeStyle='#9fb0cc'; ctx.lineWidth=1.6; ctx.setLineDash([4,4]);
     ctx.beginPath(); ctx.moveTo(X(marker),y0); ctx.lineTo(X(marker),y0+h); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle='#1c2430'; ctx.font='bold 13px sans-serif'; ctx.fillText('δ=a',X(marker)+5,y0+18);
+    ctx.fillStyle='#1c2430'; ctx.font='bold 15px sans-serif'; ctx.fillText('δ=a',X(marker)+5,y0+18);
   }
   drawZErr(xs,errs,lf[0],lf[N-1],realAxis,marker);
   drawZBracket(mk,n,params,R,L,mode);
@@ -795,14 +795,14 @@ function drawZErr(xs,errs,lx0,lx1,realAxis,marker){
   if(hi-lo<2) hi=lo+2;
   const X=x=>x0+w*(Math.log10(x)-lx0)/(lx1-lx0), Y=v=>y0+h*(hi-Math.log10(Math.max(v,Math.pow(10,lo))))/(hi-lo);
   axes(ctx,x0,y0,w,h,realAxis?'s [1/s]':'f [Hz]',t('femRelErr')+' [%]');
-  ctx.font='12px sans-serif'; ctx.fillStyle='#1c2430';
+  ctx.font='14px sans-serif'; ctx.fillStyle='#1c2430';
   ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1;
   for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=x0+w*(e-lx0)/(lx1-lx0); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.fillText('10'+sup(e),x-12,y0+h+16); }
   for(let e=lo;e<=hi;e++){ ctx.fillText('10'+sup(e<0?'-':'')+(e<0?sup(-e):sup(e)),x0-34,Y(Math.pow(10,e))+4);
     ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x0,Y(Math.pow(10,e))); ctx.lineTo(x0+w,Y(Math.pow(10,e))); ctx.stroke(); }
   ctx.strokeStyle='#9fb0cc'; ctx.lineWidth=1.2; ctx.setLineDash([4,4]);
   ctx.beginPath(); ctx.moveTo(X(marker),y0); ctx.lineTo(X(marker),y0+h); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle='#1c2430'; ctx.font='bold 12px sans-serif'; ctx.fillText(realAxis?'γa=1':'δ=a',X(marker)+5,y0+14);
+  ctx.fillStyle='#1c2430'; ctx.font='bold 16px sans-serif'; ctx.fillText(realAxis?'γa=1':'δ=a',X(marker)+5,y0+14);
   plotLine(ctx,xs.map((x,i)=>[X(x),Y(ep[i])]),RED,3.0,[10,6]);
   legend(ctx,x0+14,y0+14,[[t('ladderApprox'),RED,[10,6]]]);
 }
@@ -850,10 +850,10 @@ function drawZBracket(mk,n,params,R,L,mode){
   legend(ctx,x0+14,y0+14,[[t('exact'),'#222',[]],[t('ladderApprox')+' N='+N1,RED,[10,6]],[t('ladderApprox')+' N='+N2,BLUE,[3,4]]]);
   ctx.strokeStyle='#9fb0cc'; ctx.lineWidth=1.2; ctx.setLineDash([4,4]);
   ctx.beginPath(); ctx.moveTo(X(sc),y0); ctx.lineTo(X(sc),y0+h); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle='#1c2430'; ctx.font='bold 12px sans-serif'; ctx.fillText('γa=1',X(sc)+5,y0+14);
+  ctx.fillStyle='#1c2430'; ctx.font='bold 16px sans-serif'; ctx.fillText('γa=1',X(sc)+5,y0+14);
 }
 function gridLog(ctx,x0,y0,w,h,lx0,lx1,ly0,ly1){
-  ctx.strokeStyle='#e2e8f2'; ctx.lineWidth=1.2; ctx.fillStyle='#1c2430'; ctx.font='13px sans-serif';
+  ctx.strokeStyle='#e2e8f2'; ctx.lineWidth=1.2; ctx.fillStyle='#1c2430'; ctx.font='15px sans-serif';
   for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=x0+w*(e-lx0)/(lx1-lx0); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.fillText('10^'+e,x-12,y0+h+16); }
   for(let e=Math.ceil(ly0);e<=ly1;e++){ const y=y0+h-(e-ly0)/(ly1-ly0)*h; ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x0+w,y); ctx.stroke(); ctx.fillText('10^'+e,x0-40,y+4); }
 }
@@ -1638,7 +1638,7 @@ function drawRelPanel(){
   const X=s=>ml+pw*(Math.log10(s)-lx0)/(lx1-lx0), Y=v=>mt+ph/2-(sym(v)/ymax)*(ph/2);
   ctx.strokeStyle='#ddd'; ctx.lineWidth=1;
   for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=X(Math.pow(10,e)); ctx.beginPath(); ctx.moveTo(x,mt); ctx.lineTo(x,mt+ph); ctx.stroke();
-    ctx.fillStyle='#333'; ctx.font='12px sans-serif'; ctx.textAlign='center'; ctx.fillText('10'+sup(String(e)),x,H-26); }
+    ctx.fillStyle='#333'; ctx.font='14px sans-serif'; ctx.textAlign='center'; ctx.fillText('10'+sup(String(e)),x,H-26); }
   ctx.fillText('s [1/s]',ml+pw/2,H-8);
   for(const ev of [1e-4,1e-2,1]){ for(const sgn of [1,-1]){ const y=Y(sgn*ev);
     ctx.strokeStyle='#eee'; ctx.beginPath(); ctx.moveTo(ml,y); ctx.lineTo(ml+pw,y); ctx.stroke();
@@ -1653,7 +1653,7 @@ function drawRelPanel(){
   if(ci>0){ const f=eh[ci-1]/(eh[ci-1]-eh[ci]), sc2=ss[ci-1]*Math.pow(ss[ci]/ss[ci-1],f), x=X(sc2);
     ctx.strokeStyle='#1f77b4'; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(x,mt); ctx.lineTo(x,mt+ph); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle='#1f77b4'; ctx.textAlign='center'; ctx.fillText('s≈'+sc2.toExponential(1),x,mt+12); }
-  ctx.font='13px sans-serif'; ctx.textAlign='left';
+  ctx.font='15px sans-serif'; ctx.textAlign='left';
   const ly=mt+8;
   ctx.strokeStyle='#222'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(ml+10,ly); ctx.lineTo(ml+40,ly); ctx.stroke();
   ctx.fillStyle='#222'; ctx.fillText('Z_h',ml+46,ly+4);
@@ -1708,7 +1708,7 @@ function femDrawField(){
   // colorbar
   const bx=cx+S+14, by=cy-S, bh=2*S;
   for(let i=0;i<60;i++){ ctx.fillStyle=cmapColor(stops,1-i/60); ctx.fillRect(bx,by+bh*i/60,12,bh/60+1); }
-  ctx.fillStyle='#1c2430'; ctx.font='12px sans-serif';
+  ctx.fillStyle='#1c2430'; ctx.font='14px sans-serif';
   ctx.fillText(fmt(mx,2),bx+16,by+10); ctx.fillText('0',bx+16,by+bh);
 }
 function femDrawTable(R,L,ana,params,nmax){
@@ -1743,7 +1743,7 @@ function femDrawErr(pts,lx0,lx1){
   lo=Math.floor(lo); hi=Math.ceil(hi); if(hi-lo<2) hi=lo+2;
   const X=f=>x0+w*(Math.log10(f)-lx0)/(lx1-lx0), Y=v=>y0+h*(hi-Math.log10(Math.max(v,Math.pow(10,lo))))/(hi-lo);
   axes(ctx,x0,y0,w,h,femState.axisReal?'s [1/s]':'f [Hz]',t('femRelErr')+' [%]');
-  ctx.font='12px sans-serif'; ctx.fillStyle='#1c2430';
+  ctx.font='14px sans-serif'; ctx.fillStyle='#1c2430';
   ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1;
   for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=x0+w*(e-lx0)/(lx1-lx0); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.fillText('10'+sup(e),x-12,y0+h+16); }
   for(let e=lo;e<=hi;e++){ ctx.fillText('10'+sup(e<0?'-':'')+(e<0?sup(-e):sup(e)),x0-34,Y(Math.pow(10,e))+4);
@@ -1774,7 +1774,7 @@ function femDrawZ(R,L,params,nmax){
   lo=Math.floor(lo); hi=Math.ceil(hi);
   const X=f=>x0+w*(Math.log10(f)-lx0)/(lx1-lx0), Y=v=>y0+h*(hi-Math.log10(v))/(hi-lo);
   axes(ctx,x0,y0,w,h,realAxis?'s [1/s]':'f [Hz]',realAxis?'Z [Ω]':'|Z| [Ω]');
-  ctx.font='12px sans-serif'; ctx.fillStyle='#1c2430';
+  ctx.font='14px sans-serif'; ctx.fillStyle='#1c2430';
   ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1;
   for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=x0+w*(e-lx0)/(lx1-lx0); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.fillText('10'+sup(e),x-12,y0+h+16); }
   for(let e=lo;e<=hi;e++){ ctx.fillText('10'+sup(e<0?'-':'')+(e<0?sup(-e):sup(e)),x0-34,Y(Math.pow(10,e))+4); }
