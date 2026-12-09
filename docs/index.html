@@ -1698,6 +1698,18 @@ function femDirectU(s,nr,a,sigma,mu){
   const uf=femPCG(Hm,c.free,rhs); for(const i of c.free) u[i]=uf[i];
   return u;
 }
+
+function femHElemFromU(u,s0,mu,a){
+  const mesh=femState.mesh, out=new Float64Array(mesh.tris.length);
+  mesh.tris.forEach(([i1,i2,i3],ti)=>{
+    const [x1,y1]=mesh.nodes[i1],[x2,y2]=mesh.nodes[i2],[x3,y3]=mesh.nodes[i3];
+    const d=(x2-x1)*(y3-y1)-(x3-x1)*(y2-y1); if(d===0){ out[ti]=0; return; }
+    const gx=((u[i2]-u[i1])*(y3-y1)-(u[i3]-u[i1])*(y2-y1))/d;
+    const gy=((u[i3]-u[i1])*(x2-x1)-(u[i2]-u[i1])*(x3-x1))/d;
+    out[ti]=Math.hypot(gx,gy)/(s0*mu*a);
+  });
+  return out;
+}
 function femHFromU(u,s0,mu,a){
   const mesh=femState.mesh, N=mesh.nodes.length, H=new Float64Array(N), W=new Float64Array(N);
   for(const [i1,i2,i3] of mesh.tris){
@@ -1718,18 +1730,19 @@ function femDrawField(){
   const key=$('femStage').value, isE=key[0]==='E'||key==='FE', kk=+key.slice(1);
   let F;
   if(key==='FE'||key==='FH'){ const nr=+$('femMesh').value, u=femDirectU(femState.s0val,nr,state.params.a,state.params.sigma,state.params.mu);
-    F=key==='FE'?u:femHFromU(u,femState.s0val,state.params.mu,state.params.a); }
-  else if(femState.s0){ const j=isE?kk/2:(kk-1)/2; F=isE?femState.s0.U[j]:femHFromU(femState.s0.U[j],femState.s0val,state.params.mu,state.params.a); }
+    F=key==='FE'?u:{elem:femHElemFromU(u,femState.s0val,state.params.mu,state.params.a)}; }
+  else if(femState.s0){ const j=isE?kk/2:(kk-1)/2; F=isE?femState.s0.U[j]:{elem:femHElemFromU(femState.s0.U[j],femState.s0val,state.params.mu,state.params.a)}; }
   else F=isE?femState.E[kk]:femState.H[kk];
   const mesh=femState.mesh, cx=W/2, cy=Hh/2, S=Math.min(W,Hh)/2-26;
+  const Felem=(F&&F.elem)?F.elem:null; if(Felem) F=Felem;
   let mx=0; for(const v of F) mx=Math.max(mx,Math.abs(v)); if(mx===0) mx=1;
   const stops=isE?[[255,245,240],[254,204,172],[252,141,89],[215,48,31],[103,0,13]]:[[247,251,255],[198,219,239],[107,174,214],[33,113,181],[8,48,107]];
-  for(const [i1,i2,i3] of mesh.tris){
-    const v=(Math.abs(F[i1])+Math.abs(F[i2])+Math.abs(F[i3]))/3/mx;
+  mesh.tris.forEach(([i1,i2,i3],ti)=>{
+    const v=Felem?Math.abs(F[ti])/mx:(Math.abs(F[i1])+Math.abs(F[i2])+Math.abs(F[i3]))/3/mx;
     ctx.fillStyle=cmapColor(stops,v); ctx.beginPath();
     [i1,i2,i3].forEach((idx,k)=>{ const [x,y]=mesh.nodes[idx]; const px=cx+S*x, py=cy-S*y; k?ctx.lineTo(px,py):ctx.moveTo(px,py); });
     ctx.closePath(); ctx.fill();
-  }
+  });
   ctx.strokeStyle='rgba(60,70,85,0.18)'; ctx.lineWidth=0.5;
   for(const [i1,i2,i3] of mesh.tris){ ctx.beginPath();
     [i1,i2,i3,i1].forEach((idx,k)=>{ const [x,y]=mesh.nodes[idx]; const px=cx+S*x, py=cy-S*y; k?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.stroke(); }
