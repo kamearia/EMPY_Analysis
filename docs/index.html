@@ -12,7 +12,7 @@
   header h1{margin:0 0 6px;font-size:26px;letter-spacing:.02em}
   header p{margin:2px 0;font-size:14px;color:#cdd8ea}
   header a{color:#9fc3ff}
-  main{max-width:1060px;margin:0 auto;padding:18px 14px 40px}
+  main{max-width:880px;margin:0 auto;padding:16px 12px 36px}
   .controls{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end}
   .ctl{display:flex;flex-direction:column;gap:3px}
   .ctl label{font-size:12px;color:var(--mut);font-weight:600}
@@ -22,11 +22,12 @@
   .numin{width:82px;padding:5px 7px;font-size:14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-variant-numeric:tabular-nums}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
   @media(max-width:820px){.grid{grid-template-columns:1fr}}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
   .card h2{margin:0 0 8px;font-size:16px}
   .card h2 .sub{font-size:12px;color:var(--mut);font-weight:400;margin-left:8px}
-  canvas{width:100%;height:auto;display:block}
-  table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+  canvas{width:100%;max-width:740px;height:auto;display:block;margin:0 auto}
+  #ladderSvg{max-width:740px;margin:0 auto}
+  table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
   .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
   #femTable{font-size:12px;min-width:620px}
   .qbtn{width:26px;height:26px;border-radius:50%;border:2px solid #35507a;background:#fff;color:#35507a;font-weight:700;font-size:15px;cursor:pointer;vertical-align:middle;margin-left:8px;padding:0;line-height:1}
@@ -37,14 +38,14 @@
   #femTable th,#femTable td{padding:4px 5px;white-space:nowrap}
   #rlTable{min-width:340px}
   @media (max-width:640px){#femTable{font-size:11px;min-width:560px}#femTable th,#femTable td{padding:3px 4px}table{font-size:12px}}
-  th,td{border-bottom:1px solid #eef1f6;padding:4px 6px;text-align:right}
+  th,td{border-bottom:1px solid #eef1f6;padding:3px 5px;text-align:right}
   th{color:var(--mut);font-weight:600;text-align:right}
   td:first-child,th:first-child{text-align:center}
   .badge{display:inline-block;background:#e7f6ec;color:#177245;border:1px solid #bfe6cd;border-radius:20px;padding:1px 10px;font-size:12px;font-weight:600}
   .note{font-size:13px;color:var(--mut)}
   .formula{font-family:"Times New Roman",serif;font-size:15px;margin:3px 0}
   .formula .e{color:var(--red)} .formula .h{color:var(--blue)}
-  footer{max-width:1060px;margin:0 auto;padding:0 14px 34px;font-size:13px;color:var(--mut)}
+  footer{max-width:880px;margin:0 auto;padding:0 12px 30px;font-size:13px;color:var(--mut)}
   .rowflex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .err{font-variant-numeric:tabular-nums;font-weight:600}
 html{scroll-behavior:smooth}
