@@ -1629,12 +1629,16 @@ function femZhDirect(s,nr,a,sigma,mu){
   const integ=sm*a*a, up=s*mu*sigma*integ/(2*Math.PI*a);
   return s*mu/up;
 }
+function femAxisRange(params){
+  const sc=1/(params.mu*params.sigma*params.a*params.a);
+  return [Math.floor(Math.log10(sc))-2, Math.ceil(Math.log10(sc))+4];
+}
 function drawRelPanel(){
   const cv=$('relCanvas'); if(!cv||!femState) return;
   const ctx=cv.getContext('2d'); const W=cv.width,H=cv.height;
   ctx.clearRect(0,0,W,H); ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
   const {params,nmax}=readControls(); const {a,sigma,mu}=params, nr=+$('femMesh').value;
-  const sc=1/(mu*sigma*a*a), lx0=Math.log10(sc)-2, lx1=Math.log10(sc)+3;
+  const [lx0,lx1]=femAxisRange(params);
   const NP=48, ss=[], eh=[], ef=[], ea=[];
   const R=femState.R, L=femState.L;
   const an=buildCLN('cylE',1,params,nmax+2);
@@ -1649,7 +1653,7 @@ function drawRelPanel(){
   const e0=1e-7, sym=v=>Math.sign(v)*Math.log10(Math.abs(v)/e0+1);
   let ymax=0; for(const arr of [eh,ef,ea]) for(const v of arr) ymax=Math.max(ymax,Math.abs(sym(v)));
   ymax=Math.max(ymax,2);
-  const ml=70,mr=20,mt=16,mb=44, pw=W-ml-mr, ph=H-mt-mb;
+  const ml=64,mr=26,mt=16,mb=44, pw=W-ml-mr, ph=H-mt-mb;
   const X=s=>ml+pw*(Math.log10(s)-lx0)/(lx1-lx0), Y=v=>mt+ph/2-(sym(v)/ymax)*(ph/2);
   ctx.strokeStyle='#ddd'; ctx.lineWidth=1;
   for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=X(Math.pow(10,e)); ctx.beginPath(); ctx.moveTo(x,mt); ctx.lineTo(x,mt+ph); ctx.stroke();
@@ -1684,7 +1688,7 @@ function drawFemBracket(){
   const {params,nmax}=readControls(); const {a,sigma,mu}=params, nr=+$('femMesh').value;
   const ext=femCLN(nr,a,sigma,mu,nmax+1);
   const N1=Object.keys(femState.R).length+Object.keys(femState.L).length, N2=N1+1;
-  const sc=1/(mu*sigma*a*a), lx0=Math.log10(sc)-1, lx1=Math.log10(sc)+3.5, NP=40;
+  const [lx0,lx1]=femAxisRange(params), NP=40;
   const ss=[], d1=[], d2=[], da=[];
   for(let i=0;i<NP;i++){ const s=Math.pow(10,lx0+(lx1-lx0)*i/(NP-1)); ss.push(s);
     const zh=femZhDirect(s,nr,a,sigma,mu);
@@ -1695,7 +1699,7 @@ function drawFemBracket(){
   }
   const e0=1e-9, sym=v=>Math.sign(v)*Math.log10(Math.abs(v)/e0+1);
   let ymax=3; for(const arr of [d1,d2,da]) for(const v of arr) ymax=Math.max(ymax,Math.abs(sym(v)));
-  const x0=70,y0=18,w=760,h=cv.height-56;
+  const x0=64,y0=18,w=cv.width-90,h=cv.height-56;
   const X=s=>x0+w*(Math.log10(s)-lx0)/(lx1-lx0), Y=v=>y0+h/2-(sym(v)/ymax)*(h/2);
   axes(ctx,x0,y0,w,h,'s [1/s]',t('femRelErr')+' (signed)');
   ctx.strokeStyle='#e2e8f2'; ctx.lineWidth=1.2; ctx.fillStyle='#1c2430'; ctx.font='15px sans-serif';
@@ -1910,8 +1914,8 @@ function femDrawZ(R,L,params,nmax){
   const x0=64,y0=18,w=cv.width-90,h=cv.height-56;
   const f0=1/(Math.PI*params.mu*params.sigma*params.a*params.a);
   const realAxis=$('femAxis').value==='real'; femState.axisReal=realAxis;
-  const base=realAxis?Math.log10(2*Math.PI*f0):Math.log10(f0);
-  let lx0=base-3, lx1=base+4;
+  const [rlx0,rlx1]=femAxisRange(params);
+  let lx0=realAxis?rlx0:rlx0-Math.log10(2*Math.PI), lx1=realAxis?rlx1:rlx1-Math.log10(2*Math.PI);
   const pts=[];
   for(let i=0;i<=240;i++){ const f=Math.pow(10,lx0+(lx1-lx0)*i/240), s=realAxis?{re:f,im:0}:{re:0,im:2*Math.PI*f};
     const zl=zLadder(s,R,L,'E'), ze=zExact(s,'cylE',0,params);
