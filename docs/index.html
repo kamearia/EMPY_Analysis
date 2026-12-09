@@ -58,7 +58,7 @@ html{scroll-behavior:smooth}
 
   #zCanvas{max-width:580px} #zErrCanvas{max-width:580px} #zBracketCanvas{max-width:580px}
   #profCanvas{max-width:620px} #arrowCanvas{max-width:600px}
-  #femCanvas{max-width:420px} #femZCanvas{max-width:420px} #femErrCanvas{max-width:420px} #femBracketCanvas{max-width:580px}
+  #femCanvas{max-width:420px} #femZCanvas{max-width:420px} #femErrCanvas{max-width:420px} #femBracketCanvas{max-width:420px}
   #relCanvas{max-width:620px}
   .card{padding:10px 12px} .note{font-size:12.5px;margin:6px 0}
   #femTable th,#femTable td{padding:2px 4px}
@@ -266,11 +266,11 @@ html{scroll-behavior:smooth}
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start">
       <canvas id="femCanvas" width="920" height="430" style="flex:1 1 340px;max-width:420px"></canvas>
       <div style="flex:1 1 340px;min-width:300px">
-        <canvas id="femZCanvas" width="760" height="340"></canvas>
-        <canvas id="femErrCanvas" width="760" height="300"></canvas>
+        <canvas id="femZCanvas" width="920" height="340"></canvas>
+        <canvas id="femErrCanvas" width="920" height="300"></canvas>
+        <canvas id="femBracketCanvas" width="920" height="340"></canvas>
       </div>
     </div>
-    <canvas id="femBracketCanvas" width="920" height="340"></canvas>
     <p class="note" data-i18n="femBracketNote">実軸上では、素子数 N と N+1 の FEM ラダー近似が FEM解 Z_h を上下に挟みます。解析解はメッシュ誤差の分だけずれ、帯の外に出ることがあります。縦軸は Z_h に対する符号付き相対差（symlog 表示）で、黒線（0）が Z_h です。</p>
     <div class="tblwrap"><table id="femTable"></table></div>
     <p class="note"><span data-i18n="femErrLabel">最大相対誤差（表示範囲）</span>: <span class="err" id="femErr"></span></p>
@@ -1896,7 +1896,7 @@ function femDrawErr(pts,lx0,lx1){
   lo=Math.floor(lo); hi=Math.ceil(hi); if(hi-lo<2) hi=lo+2;
   const X=f=>x0+w*(Math.log10(f)-lx0)/(lx1-lx0), Y=v=>y0+h*(hi-Math.log10(Math.max(v,Math.pow(10,lo))))/(hi-lo);
   axes(ctx,x0,y0,w,h,femState.axisReal?'s [1/s]':'f [Hz]',t('femRelErr')+' [%]');
-  ctx.font='14px sans-serif'; ctx.fillStyle='#1c2430';
+  ctx.font='16px sans-serif'; ctx.fillStyle='#1c2430';
   ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1;
   for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=x0+w*(e-lx0)/(lx1-lx0); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.fillText('10'+sup(e),x-12,y0+h+16); }
   for(let e=lo;e<=hi;e++){ ctx.fillText('10'+sup(e<0?'-':'')+(e<0?sup(-e):sup(e)),x0-34,Y(Math.pow(10,e))+4);
@@ -1927,7 +1927,7 @@ function femDrawZ(R,L,params,nmax){
   lo=Math.floor(lo); hi=Math.ceil(hi);
   const X=f=>x0+w*(Math.log10(f)-lx0)/(lx1-lx0), Y=v=>y0+h*(hi-Math.log10(v))/(hi-lo);
   axes(ctx,x0,y0,w,h,realAxis?'s [1/s]':'f [Hz]',realAxis?'Z [Ω]':'|Z| [Ω]');
-  ctx.font='14px sans-serif'; ctx.fillStyle='#1c2430';
+  ctx.font='16px sans-serif'; ctx.fillStyle='#1c2430';
   ctx.strokeStyle='#eef1f6'; ctx.lineWidth=1;
   for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=x0+w*(e-lx0)/(lx1-lx0); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.fillText('10'+sup(e),x-12,y0+h+16); }
   for(let e=lo;e<=hi;e++){ ctx.fillText('10'+sup(e<0?'-':'')+(e<0?sup(-e):sup(e)),x0-34,Y(Math.pow(10,e))+4); }
