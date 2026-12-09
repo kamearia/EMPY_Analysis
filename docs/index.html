@@ -1541,8 +1541,9 @@ function drawRelPanel(){
     ctx.beginPath(); arr.forEach((v,i)=>{ const x=X(ss[i]),y=Y(v); i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.stroke(); ctx.setLineDash([]); };
   plot(ea,'#888',[2,4],2); plot(eh,'#222',[],2.4); plot(ef,'#d62728',[10,6],2.2);
   let ci=-1; for(let i=1;i<NP;i++) if(eh[i-1]>0&&eh[i]<=0){ ci=i; break; }
-  if(ci>0){ const x=X(ss[ci]); ctx.strokeStyle='#1f77b4'; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(x,mt); ctx.lineTo(x,mt+ph); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle='#1f77b4'; ctx.textAlign='center'; ctx.fillText('s≈'+ss[ci].toExponential(1),x,mt+12); }
+  if(ci>0){ const f=eh[ci-1]/(eh[ci-1]-eh[ci]), sc2=ss[ci-1]*Math.pow(ss[ci]/ss[ci-1],f), x=X(sc2);
+    ctx.strokeStyle='#1f77b4'; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(x,mt); ctx.lineTo(x,mt+ph); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#1f77b4'; ctx.textAlign='center'; ctx.fillText('s≈'+sc2.toExponential(1),x,mt+12); }
   ctx.font='13px sans-serif'; ctx.textAlign='left';
   const ly=mt+8;
   ctx.strokeStyle='#222'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(ml+10,ly); ctx.lineTo(ml+40,ly); ctx.stroke();
