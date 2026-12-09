@@ -1703,7 +1703,7 @@ function drawFemBracket(){
   const X=s=>x0+w*(Math.log10(s)-lx0)/(lx1-lx0), Y=v=>y0+h/2-(sym(v)/ymax)*(h/2);
   axes(ctx,x0,y0,w,h,'s [1/s]',t('femRelErr')+' (signed)');
   ctx.strokeStyle='#e2e8f2'; ctx.lineWidth=1.2; ctx.fillStyle='#1c2430'; ctx.font='15px sans-serif';
-  for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=X(Math.pow(10,e)); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.fillText('10^'+e,x-12,y0+h+16); }
+  for(let e=Math.ceil(lx0);e<=lx1;e++){ const x=X(Math.pow(10,e)); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.fillText('10'+sup(String(e)),x-12,y0+h+16); }
   for(const ev of [1e-8,1e-6,1e-4,1e-2,1]){ for(const sgn of [1,-1]){ const y=Y(sgn*ev);
     ctx.strokeStyle='#eee'; ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x0+w,y); ctx.stroke();
     ctx.fillStyle='#1c2430'; ctx.textAlign='right'; ctx.fillText((sgn>0?'+':'−')+'10^'+Math.round(Math.log10(ev)),x0-6,y+4); } }
