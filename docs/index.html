@@ -66,6 +66,18 @@ html{scroll-behavior:smooth}
     <span id="visitCount" style="display:none;background:#e8eff9;border:1px solid #b9cbe6;border-radius:999px;padding:4px 14px;font-size:16px;font-weight:700;color:#1f3a5f"></span></p>
 </header>
 <main>
+  <div class="card toc">
+    <h2><span data-i18n="tocTitle">目次</span></h2>
+    <ol>
+      <li><a href="#secLadder" data-i18n="ladder">ラダー回路</a></li>
+      <li><a href="#secElements" data-i18n="elements">素子値</a></li>
+      <li><a href="#secZ" data-i18n="impedance">インピーダンス Z(f)／Z(s)</a></li>
+      <li><a href="#secProfiles" data-i18n="profiles">固有関数分布</a></li>
+      <li><a href="#secArrows" data-i18n="arrows">固有関数の矢印図</a></li>
+      <li><a href="#secFem" data-i18n="femTitle">FEMデモ（円柱 Eモード）</a></li>
+      <li><a href="#secRel" data-i18n="relTitle">厳密解・解析CLN・FEM解・FEM CLNの関係</a></li>
+    </ol>
+  </div>
   <div class="controls">
     <div class="ctl"><label data-i18n="model">モデル</label>
       <select id="model">
@@ -104,18 +116,6 @@ html{scroll-behavior:smooth}
     </div>
   </div>
 
-  <div class="card toc">
-    <h2><span data-i18n="tocTitle">目次</span></h2>
-    <ol>
-      <li><a href="#secLadder" data-i18n="ladder">ラダー回路</a></li>
-      <li><a href="#secElements" data-i18n="elements">素子値</a></li>
-      <li><a href="#secZ" data-i18n="impedance">インピーダンス Z(f)／Z(s)</a></li>
-      <li><a href="#secProfiles" data-i18n="profiles">固有関数分布</a></li>
-      <li><a href="#secArrows" data-i18n="arrows">固有関数の矢印図</a></li>
-      <li><a href="#secFem" data-i18n="femTitle">FEMデモ（円柱 Eモード）</a></li>
-      <li><a href="#secRel" data-i18n="relTitle">厳密解・解析CLN・FEM解・FEM CLNの関係</a></li>
-    </ol>
-  </div>
 
   <div class="grid">
     <div class="card" id="secLadder">
