@@ -1677,19 +1677,35 @@ function femUpdate(){
   // stage select
   const sel=$('femStage'), prev=sel.value; sel.innerHTML='';
   let stages;
-  if(s0On){ stages=femState.s0.U.map((u,k)=>'u'+k); }
+  if(s0On){ stages=[]; for(let k=0;k<=nmax;k++) stages.push((k%2===0?'E':'H')+k); }
   else stages=[...Object.keys(res.E).map(k=>'E'+k),...Object.keys(res.H).map(k=>'H'+k)].sort((x,y)=>(+x.slice(1))-(+y.slice(1)));
   for(const s of stages){ const o=document.createElement('option'); o.value=s; o.textContent=s[0]+sub(+s.slice(1)); sel.appendChild(o); }
-  sel.value=stages.includes(prev)?prev:(s0On?'u0':(stages.find(s=>s[0]==='H')||stages[0]));
+  sel.value=stages.includes(prev)?prev:(s0On?'E0':(stages.find(s=>s[0]==='H')||stages[0]));
   femDrawField(); femDrawTable(R,L,ana,params,nmax); femDrawZ(R,L,params,nmax);
   drawRelPanel();
+}
+
+function femHFromU(u,s0,mu){
+  const mesh=femState.mesh, N=mesh.nodes.length, H=new Float64Array(N), W=new Float64Array(N);
+  for(const [i1,i2,i3] of mesh.tris){
+    const [x1,y1]=mesh.nodes[i1],[x2,y2]=mesh.nodes[i2],[x3,y3]=mesh.nodes[i3];
+    const d=(x2-x1)*(y3-y1)-(x3-x1)*(y2-y1); if(d===0) continue;
+    const gx=((u[i2]-u[i1])*(y3-y1)-(u[i3]-u[i1])*(y2-y1))/d;
+    const gy=((u[i3]-u[i1])*(x2-x1)-(u[i2]-u[i1])*(x3-x1))/d;
+    const hv=Math.hypot(gx,gy)/(s0*mu), ar=Math.abs(d)/2;
+    for(const i of [i1,i2,i3]){ H[i]+=hv*ar; W[i]+=ar; }
+  }
+  for(let i=0;i<N;i++) H[i]=W[i]?H[i]/W[i]:0;
+  return H;
 }
 function femDrawField(){
   if(!femState) return;
   const cv=$('femCanvas'), ctx=setupCanvas(cv), W=cv.width, Hh=cv.height;
   ctx.clearRect(0,0,W,Hh);
-  const key=$('femStage').value, isU=key[0]==='u', isE=key[0]==='E'||isU;
-  const F=isU?femState.s0.U[+key.slice(1)]:(key[0]==='E'?femState.E[+key.slice(1)]:femState.H[+key.slice(1)]);
+  const key=$('femStage').value, isE=key[0]==='E', kk=+key.slice(1);
+  let F;
+  if(femState.s0){ const j=isE?kk/2:(kk-1)/2; F=isE?femState.s0.U[j]:femHFromU(femState.s0.U[j],femState.s0val,state.params.mu); }
+  else F=isE?femState.E[kk]:femState.H[kk];
   const mesh=femState.mesh, cx=W/2, cy=Hh/2, S=Math.min(W,Hh)/2-26;
   let mx=0; for(const v of F) mx=Math.max(mx,Math.abs(v)); if(mx===0) mx=1;
   const stops=isE?[[255,245,240],[254,204,172],[252,141,89],[215,48,31],[103,0,13]]:[[247,251,255],[198,219,239],[107,174,214],[33,113,181],[8,48,107]];
@@ -1704,7 +1720,7 @@ function femDrawField(){
     [i1,i2,i3,i1].forEach((idx,k)=>{ const [x,y]=mesh.nodes[idx]; const px=cx+S*x, py=cy-S*y; k?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.stroke(); }
   ctx.strokeStyle='#1c2430'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(cx,cy,S,0,2*Math.PI); ctx.stroke();
   ctx.fillStyle=isE?RED:BLUE; ctx.font='bold 15px sans-serif';
-  ctx.fillText((isU?'u':(isE?'E':'H'))+sub(+key.slice(1))+'  max='+fmt(mx,3)+(isE?' V/m':' A/m'),cx-S,26);
+  ctx.fillText((isE?'E':'H')+sub(kk)+'  max='+fmt(mx,3)+(isE?' V/m':' A/m'),cx-S,26);
   // colorbar
   const bx=cx+S+14, by=cy-S, bh=2*S;
   for(let i=0;i<60;i++){ ctx.fillStyle=cmapColor(stops,1-i/60); ctx.fillRect(bx,by+bh*i/60,12,bh/60+1); }
