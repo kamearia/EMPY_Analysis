@@ -1329,7 +1329,7 @@ $('aSlider').addEventListener('input',()=>{ $('aNum').value=Math.pow(10,parseFlo
 $('aNum').addEventListener('input',()=>{ const v=parseFloat($('aNum').value); if(isFinite(v)&&v>0) $('aSlider').value=Math.max(-1,Math.min(2,Math.log10(v))); update(); });
 $('sigmaSel').addEventListener('input',()=>{ const sel=$('sigmaSel'); if(sel.value!=='custom'){ $('sigmaNum').value=sel.value; const mur=sel.options[sel.selectedIndex].dataset.mur; if(mur!=null){ $('muNum').value=mur; } } update(); });
 $('sigmaNum').addEventListener('input',()=>{ const v=parseFloat($('sigmaNum').value); const sel=$('sigmaSel'); let found=false; for(const o of sel.options){ if(parseFloat(o.value)===v){ sel.value=o.value; found=true; break; } } if(!found) sel.value='custom'; update(); });
-$('muNum').addEventListener('input',()=>{ update(); });
+$('muNum').addEventListener('input',()=>{ const sel=$('sigmaSel'); const sv=parseFloat($('sigmaNum').value), mv=parseFloat($('muNum').value); let found=false; for(const o of sel.options){ if(parseFloat(o.value)===sv && parseFloat(o.dataset.mur)===mv){ sel.value=o.value; found=true; break; } } if(!found) sel.value='custom'; update(); });
 $('eStage').addEventListener('input',updateArrows);
 $('hStage').addEventListener('input',updateArrows);
 $('zAxis').addEventListener('input',()=>{ if(state&&state.R) drawZ(state.mk,state.n,state.params,state.R,state.L,MODELS[state.mk].mode); else update(); });
