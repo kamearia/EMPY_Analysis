@@ -1798,7 +1798,8 @@ function femDrawField(){
   if(!femState) return;
   const key=$('femStage').value, isE=key[0]==='E'||key==='FE', kk=+key.slice(1);
   const stacked=(key==='FE'||key==='FH');
-  const cv=$('femCanvas'); cv.height=stacked?800:430;
+  const stagePair=!stacked&&!femState.s0;
+  const cv=$('femCanvas'); cv.height=(stacked||stagePair)?800:430;
   const ctx=setupCanvas(cv), W=cv.width, Hh=cv.height;
   ctx.clearRect(0,0,W,Hh);
   let F;
@@ -1808,11 +1809,15 @@ function femDrawField(){
   else F=isE?femState.E[kk]:femState.H[kk];
   const mesh=femState.mesh;
   const Felem=(F&&F.elem)?F.elem:null; if(Felem) F=Felem;
-  let mx=0; for(const v of F) mx=Math.max(mx,Math.abs(v));
-  let Fex=null;
-  if(stacked){ Fex=femExactField(Math.pow(10,parseFloat($('femS').value)),isE);
-    for(const v of Fex) mx=Math.max(mx,Math.abs(v)); }
-  if(mx===0) mx=1;
+  let mxF=0; for(const v of F) mxF=Math.max(mxF,Math.abs(v));
+  let Fex=null, mxEx=0;
+  if(stacked){ Fex=femExactField(Math.pow(10,parseFloat($('femS').value)),isE); }
+  else if(stagePair){ const an=buildCLN('cylE',1,state.params,Math.max(kk,1));
+    const prof=isE?an.E[kk]:an.H[kk];
+    Fex=new Float64Array(mesh.nodes.length);
+    mesh.nodes.forEach(([x,y],i)=>{ Fex[i]=pEval(prof,Math.min(1,Math.hypot(x,y))); }); }
+  if(Fex) for(const v of Fex) mxEx=Math.max(mxEx,Math.abs(v));
+  const mx=Math.max(mxF,mxEx)||1;
   const stops=isE?[[255,245,240],[254,204,172],[252,141,89],[215,48,31],[103,0,13]]:[[247,251,255],[198,219,239],[107,174,214],[33,113,181],[8,48,107]];
   const drawDisk=(cy,S,Fv,Fe,title)=>{
     const cx=W/2;
@@ -1836,8 +1841,12 @@ function femDrawField(){
   if(stacked){
     const sv=Math.pow(10,parseFloat($('femS').value));
     const S=Math.min(W/2-26,180);
-    drawDisk(215,S,F,Felem,(isE?'E':'H')+' (FEM, s='+fmt(sv,3)+')  max='+fmt(mx,3)+(isE?' V/m':' A/m'));
-    drawDisk(600,S,Fex,null,(isE?'E':'H')+' ('+t('femExactField')+')  max='+fmt(mx,3)+(isE?' V/m':' A/m'));
+    drawDisk(215,S,Fex,null,(isE?'E':'H')+' ('+t('femExactField')+')  max='+fmt(mxEx,3)+(isE?' V/m':' A/m'));
+    drawDisk(600,S,F,Felem,(isE?'E':'H')+' (FEM, s='+fmt(sv,3)+')  max='+fmt(mxF,3)+(isE?' V/m':' A/m'));
+  } else if(stagePair){
+    const S=Math.min(W/2-26,180);
+    drawDisk(215,S,Fex,null,(isE?'E':'H')+sub(kk)+' ('+t('femExactField')+')  max='+fmt(mxEx,3)+(isE?' V/m':' A/m'));
+    drawDisk(600,S,F,Felem,(isE?'E':'H')+sub(kk)+' (FEM CLN)  max='+fmt(mxF,3)+(isE?' V/m':' A/m'));
   } else {
     drawDisk(Hh/2+8,Math.min(W,Hh)/2-26,F,Felem,(isE?'E':'H')+sub(kk)+'  max='+fmt(mx,3)+(isE?' V/m':' A/m'));
   }
