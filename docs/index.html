@@ -655,7 +655,7 @@ function drawLadder(R,L,mode,nmax){
       const cx=x0+dx*ri+dx/2;
       s+=`<rect x="${cx-26}" y="${yTop-13}" width="52" height="26" fill="#fff" stroke="#000" stroke-width="2.2"/>`;
       s+=`<text x="${cx}" y="${yTop+5}" text-anchor="middle" font-size="14">R${sub(e.k)}</text>`;
-      s+=`<text x="${cx}" y="${yTop-20}" text-anchor="middle" font-size="11.5" fill="#5a6270">${fmt(e.v,3)} Ω</text>`;
+      s+=`<text x="${cx}" y="${yTop-20}" text-anchor="middle" font-size="13" fill="#5a6270">${fmt(e.v,3)} Ω</text>`;
       ri++;
     } else {
       const cx=x0+dx*ri; // shunt at node before next R (or at end)
@@ -664,7 +664,7 @@ function drawLadder(R,L,mode,nmax){
       s+=`<line x1="${cx}" y1="${yTop+76}" x2="${cx}" y2="${yBot}" stroke="#000" stroke-width="2.4"/>`;
       s+=`<circle cx="${cx}" cy="${yTop}" r="3.2" fill="#000"/><circle cx="${cx}" cy="${yBot}" r="3.2" fill="#000"/>`;
       s+=`<text x="${cx+13}" y="${(yTop+yBot)/2+4}" font-size="14">L${sub(e.k)}</text>`;
-      s+=`<text x="${cx}" y="${yBot+18}" text-anchor="middle" font-size="11.5" fill="#5a6270">${fmt(e.v,3)} H</text>`;
+      s+=`<text x="${cx}" y="${yBot+18}" text-anchor="middle" font-size="13" fill="#5a6270">${fmt(e.v,3)} H</text>`;
     }
   }
   s+='</svg>';
