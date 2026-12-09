@@ -1707,7 +1707,12 @@ function drawFemBracket(){
   plotLine(ctx,ss.map((s,i)=>[X(s),Y(d1[i])]),RED,3.2,[10,6]);
   plotLine(ctx,ss.map((s,i)=>[X(s),Y(d2[i])]),BLUE,3.2,[3,4]);
   let ci=-1; for(let i=1;i<NP;i++) if(da[i-1]<0&&da[i]>=0){ ci=i; break; }
-  if(ci>0){ const f=da[ci-1]/(da[ci-1]-da[ci]), sc2=ss[ci-1]*Math.pow(ss[ci]/ss[ci-1],f), x=X(sc2);
+  if(ci>0){ let lo=ss[ci-1], hi=ss[ci];
+    for(let k=0;k<8;k++){ const mid=Math.sqrt(lo*hi);
+      const zhm=femZhDirect(mid,nr,a,sigma,mu);
+      const dm=(zExact(cplx(mid),'cylE',1,params).re-zhm)/zhm;
+      if(dm<0) lo=mid; else hi=mid; }
+    const sc2=Math.sqrt(lo*hi), x=X(sc2);
     ctx.strokeStyle='#1f77b4'; ctx.lineWidth=1.2; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+h); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle='#1f77b4'; ctx.font='bold 15px sans-serif'; ctx.fillText('s≈'+sc2.toExponential(1),x+5,y0+14); }
   legend(ctx,x0+14,y0+14,[['Z_h','#222',[]],[t('ladderApprox')+' N='+N1,RED,[10,6]],[t('ladderApprox')+' N='+N2,BLUE,[3,4]],[t('femAnalytic'),'#888',[2,4]]]);
