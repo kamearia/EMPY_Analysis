@@ -1871,7 +1871,9 @@ function femClnSolution(sv,isE){
   const {mesh}=femState, Nn=mesh.nodes.length, {a,mu}=state.params;
   const Ec=new Float64Array(Nn);
   if(femState.s0){
-    const {U,R:Rs,L:Ls}=femState.s0, s0v=femState.s0val;
+    const {U,R:Rs0,L:Ls0}=femState.s0, s0v=femState.s0val;
+    const Rs={}, Ls={}; for(let k=0;k<=femState.nmax;k++){ if(Rs0[k]!==undefined)Rs[k]=Rs0[k]; if(Ls0[k]!==undefined)Ls[k]=Ls0[k]; }
+    if(sv===s0v) sv=s0v*(1+1e-12);
     const {Ik,Jk}=femLadderCurrents(sv,Rs,Ls,s0v);
     const Ehat={}, Hhat={}; let beta=[1]; Ehat[0]=U[0];
     for(let k=0;k<=5;k++){
@@ -1884,8 +1886,23 @@ function femClnSolution(sv,isE){
       beta=nb;
     }
     if(isE){ for(const k in Ik) if(Ehat[k]) for(let i=0;i<Nn;i++) Ec[i]+=Ik[k]*Rs[k]*Ehat[k][i]; return Ec; }
-    for(const k in Ik) if(Ehat[k]) for(let i=0;i<Nn;i++) Ec[i]+=Ik[k]*Rs[k]*Ehat[k][i];
-    return {elem:femHElemFromU(Ec,sv,mu,a)};
+    const {M}=femAssemble(mesh);
+    const integ=U.map(u=>{ const Mu=csrVec(M,u); let sm=0; for(let i=0;i<Nn;i++) sm+=Mu[i]; return sm*a*a; });
+    const up=integ.map((v,k)=>(s0v*mu*state.params.sigma*v+(k>0?mu*state.params.sigma*integ[k-1]:0))/(2*Math.PI*a));
+    const He=new Float64Array(mesh.tris.length);
+    let beta2=[1];
+    for(let k=0;k<=5;k++){
+      const rk=Rs[2*k], lk=Ls[2*k+1]; if(rk===undefined||lk===undefined) break;
+      const A=new Float64Array(Nn);
+      for(let i=0;i<Nn;i++){ let acc=0; for(let j=0;j<beta2.length;j++) acc+=beta2[j]*U[j+1][i]; A[i]=-rk*acc; }
+      let ha=0; for(let j=0;j<beta2.length;j++) ha+=beta2[j]*up[j+1]; ha*=rk/mu;
+      const Hh=femHElemFromU(A,1,mu,a), Jk2=Jk[2*k+1]||0;
+      if(Math.abs(ha)>1e-300) for(let i=0;i<He.length;i++) He[i]+=Jk2*Hh[i]/ha;
+      const nb=new Array(beta2.length+1).fill(0);
+      for(let j=0;j<beta2.length;j++){ nb[j]+=beta2[j]; nb[j+1]+=beta2[j]*rk/lk; }
+      beta2=nb;
+    }
+    return {elem:He};
   }
   const {Ik,Jk}=femLadderCurrents(sv,femState.R,femState.L,0);
   if(isE){ for(const k in Ik) for(let i=0;i<Nn;i++) Ec[i]+=Ik[k]*femState.R[k]*femState.E[k][i]; return Ec; }
