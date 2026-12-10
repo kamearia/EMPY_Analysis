@@ -1567,6 +1567,7 @@ function femS0Ladder(nr,a,sigma,mu,s0,ncoef){
   return {mesh,U,F,R,L};
 }
 function zS0Ladder(s,s0,R,L){
+  if(Math.abs(s.re-s0)<1e-12*Math.abs(s0)&&s.im===0) s=cplx(s0*(1+1e-12));
   const elems=[];
   for(const k of [...new Set([...Object.keys(R),...Object.keys(L)].map(Number))].sort((x,y)=>x-y)){
     if(k in R) elems.push({t:'R',v:cplx(R[k])});
@@ -1577,6 +1578,7 @@ function zS0Ladder(s,s0,R,L){
   return t;
 }
 function zS0LadderN(s,s0,R,L,N){
+  if(Math.abs(s.re-s0)<1e-12*Math.abs(s0)&&s.im===0) s=cplx(s0*(1+1e-12));
   const elems=[];
   for(const k of [...new Set([...Object.keys(R),...Object.keys(L)].map(Number))].sort((x,y)=>x-y)){
     if(k in R) elems.push({t:'R',v:cplx(R[k])});
