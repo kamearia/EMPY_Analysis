@@ -316,11 +316,17 @@ html{scroll-behavior:smooth}
 </footer>
 <script>
 // Access counting (GoatCounter) on the public GitHub Pages site only.
+// Muse's verification visits carry cache-busting query parameters (v, cb, check, r)
+// and are not counted.
 if(location.hostname==='kamearia.github.io'){
-  var gs=document.createElement('script');
-  gs.async=true; gs.src='//gc.zgo.at/count.js';
-  gs.dataset.goatcounter='https://kameari.goatcounter.com/count';
-  document.head.appendChild(gs);
+  var gcQ=new URLSearchParams(location.search);
+  var gcSkip=gcQ.has('v')||gcQ.has('cb')||gcQ.has('check')||gcQ.has('r');
+  if(!gcSkip){
+    var gs=document.createElement('script');
+    gs.async=true; gs.src='//gc.zgo.at/count.js';
+    gs.dataset.goatcounter='https://kameari.goatcounter.com/count';
+    document.head.appendChild(gs);
+  }
   fetch('https://kameari.goatcounter.com/counter/TOTAL.json')
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(d){
