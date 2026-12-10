@@ -838,7 +838,7 @@ function drawZBracket(mk,n,params,R,L,mode){
   const {a,sigma,mu}=params;
   const ext=buildCLN(mk,n,params,(state?state.nmax:8)+2);
   const stages=[...new Set([...Object.keys(R),...Object.keys(L)].map(Number))];
-  const N1=stages.length, N2=N1+1;
+  const N1=(state?state.nmax:8), N2=N1+1;
   const sc=1/(mu*sigma*a*a);
   const lx0=Math.log10(sc)-1, lx1=Math.log10(sc)+3.5, M=240;
   const xs=[], ze=[], z1=[], z2=[];
@@ -1703,9 +1703,9 @@ function drawFemBracket(){
   const {params,nmax}=readControls(); const {a,sigma,mu}=params, nr=+$('femMesh').value;
   const s0On=!!femState.s0, s0v=s0On?femState.s0val:0;
   let N1,N2,ext=null;
-  if(s0On){ N1=Math.min(nmax+1,11); N2=N1+1; }
+  if(s0On){ N1=Math.min(nmax,11); N2=N1+1; }
   else { ext=femCLN(nr,a,sigma,mu,nmax+1);
-    N1=Object.keys(femState.R).length+Object.keys(femState.L).length; N2=N1+1; }
+    N1=nmax; N2=N1+1; }
   const [lx0,lx1]=femAxisRange(params), NP=40;
   const ss=[], d1=[], d2=[], da=[];
   for(let i=0;i<NP;i++){ const s=Math.pow(10,lx0+(lx1-lx0)*i/(NP-1)); ss.push(s);
