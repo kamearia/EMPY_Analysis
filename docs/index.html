@@ -1774,7 +1774,7 @@ function femUpdate(){
   const f0=Math.pow(10,parseFloat($('femF0').value)), s0=2*Math.PI*f0;
   $('femF0Val').textContent=fmt(f0,3)+' Hz';
   femState.s0=s0On?femS0Ladder(nr,a,sigma,mu,s0,12):null;
-  femState.s0val=s0; femState.f0=f0;
+  femState.s0val=s0; femState.f0=f0; femState.nmax=nmax;
   // stage select
   const sel=$('femStage'), prev=sel.value; sel.innerHTML='';
   let stages;
@@ -1904,7 +1904,7 @@ function femDrawTable(R,L,ana,params,nmax){
     const {R:Rs,L:Ls,F}=femState.s0, s0=femState.s0val;
     const g=Math.sqrt(s0*mu*sigma), zex=(g/sigma)*besselIRatio(0,{re:g*a,im:0}).re;
     let h='<tr><th>'+t('stage')+'</th><th>R(s0) [Ω]</th><th>L(s0) [H]</th></tr>';
-    const mx=Math.max(...Object.keys(Rs).map(Number),...Object.keys(Ls).map(Number));
+    const mx=Math.min(nmax,Math.max(...Object.keys(Rs).map(Number),...Object.keys(Ls).map(Number)));
     for(let k=0;k<=mx;k++) h+='<tr><td>'+k+'</td><td>'+(Rs[k]===undefined?'—':fmt(Rs[k],fd))+'</td><td>'+(Ls[k]===undefined?'—':fmt(Ls[k],fd))+'</td></tr>';
     h+='<tr><td colspan="3">Z(s0): FEM '+fmt(F[0],fd)+' Ω / '+t('exact')+' '+fmt(zex,fd)+' Ω ('+(Math.abs(F[0]-zex)/zex*100).toFixed(2)+'%)</td></tr>';
     $('femTable').innerHTML=h;
@@ -1938,8 +1938,8 @@ function femDrawErr(pts,lx0,lx1){
   const plotE=(idx,color,dash,lw)=>{ ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.setLineDash(dash); ctx.beginPath(); let started=false;
     for(const p of ep){ if(p[idx]===null) continue; const px=X(p[0]),py=Y(p[idx]); started?ctx.lineTo(px,py):ctx.moveTo(px,py); started=true; } ctx.stroke(); ctx.setLineDash([]); };
   plotE(1,RED,[10,6],3.0);
-  const leg=[[t('ladderApprox')+' (FEM)',RED,[10,6]]];
-  if(femState.s0){ plotE(2,BLUE,[],3.0); leg.push([t('femS0Ladder'),BLUE,[]]);
+  const leg=[[t('ladderApprox')+' (FEM) N='+(femState.nmax+1),RED,[10,6]]];
+  if(femState.s0){ plotE(2,BLUE,[],3.0); leg.push([t('femS0Ladder')+' N='+Math.min(femState.nmax+1,12),BLUE,[]]);
     ctx.strokeStyle=BLUE; ctx.setLineDash([4,4]); ctx.lineWidth=1.2; ctx.beginPath(); const mx=femState.axisReal?femState.s0val:femState.f0; ctx.moveTo(X(mx),y0); ctx.lineTo(X(mx),y0+h); ctx.stroke(); ctx.setLineDash([]); }
   legend(ctx,x0+14,y0+14,leg);
 }
@@ -1953,7 +1953,7 @@ function femDrawZ(R,L,params,nmax){
   const pts=[];
   for(let i=0;i<=240;i++){ const f=Math.pow(10,lx0+(lx1-lx0)*i/240), s=realAxis?{re:f,im:0}:{re:0,im:2*Math.PI*f};
     const zl=zLadder(s,R,L,'E'), ze=zExact(s,'cylE',0,params);
-    const zs=femState.s0?zS0Ladder(s,femState.s0val,femState.s0.R,femState.s0.L):null;
+    const zs=femState.s0?zS0LadderN(s,femState.s0val,femState.s0.R,femState.s0.L,Math.min(nmax+1,12)):null;
     pts.push([f,Math.hypot(zl.re,zl.im),Math.hypot(ze.re,ze.im),zs?Math.hypot(zs.re,zs.im):null]); }
   let lo=Infinity,hi=-Infinity,maxErr=0;
   for(const [f,zl,ze] of pts){ lo=Math.min(lo,Math.log10(zl),Math.log10(ze)); hi=Math.max(hi,Math.log10(zl),Math.log10(ze)); }
@@ -1968,8 +1968,8 @@ function femDrawZ(R,L,params,nmax){
   const plot=(idx,color,dash,lw)=>{ ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.setLineDash(dash); ctx.beginPath();
     pts.forEach((p,i)=>{ const px=X(p[0]),py=Y(p[idx]); i?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.stroke(); ctx.setLineDash([]); };
   plot(2,'#222',[],3.4); plot(1,RED,[10,6],3.0);
-  const leg=[[t('exact'),'#222',[]],[t('ladderApprox')+' (FEM)',RED,[10,6]]];
-  if(femState.s0){ plot(3,BLUE,[],3.0); leg.push([t('femS0Ladder'),BLUE,[]]);
+  const leg=[[t('exact'),'#222',[]],[t('ladderApprox')+' (FEM) N='+(nmax+1),RED,[10,6]]];
+  if(femState.s0){ plot(3,BLUE,[],3.0); leg.push([t('femS0Ladder')+' N='+Math.min(nmax+1,12),BLUE,[]]);
     ctx.strokeStyle=BLUE; ctx.setLineDash([4,4]); ctx.lineWidth=1.2; ctx.beginPath(); const mx=realAxis?femState.s0val:femState.f0; ctx.moveTo(X(mx),y0); ctx.lineTo(X(mx),y0+h); ctx.stroke(); ctx.setLineDash([]);
     let me=0; for(const p of pts) if(p[3]!==null) me=Math.max(me,Math.abs(p[3]-p[2])/p[2]);
     $('femErr').textContent=(maxErr*100).toFixed(2)+'% / s0: '+(me*100).toFixed(2)+'%';
