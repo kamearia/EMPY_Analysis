@@ -1861,35 +1861,39 @@ function femLadderCurrents(s,R,L,s0v){
   for(const k of ks){ if(R[k]!==undefined)elems.push({t:'R',k,v:R[k]}); if(L[k]!==undefined)elems.push({t:'L',k,v:(s-s0v)*L[k]}); }
   let Z=0; const Zs=new Array(elems.length);
   for(let i=elems.length-1;i>=0;i--){ const e=elems[i]; Z=e.t==='R'?e.v+Z:(Z===0?e.v:1/(1/e.v+1/Z)); Zs[i]=Z; }
-  let I=1/Zs[0], V=1; const Ik={};
+  let I=1/Zs[0], V=1; const Ik={}, Jk={};
   for(let i=0;i<elems.length;i++){ const e=elems[i];
     if(e.t==='R'){ Ik[e.k]=I; V-=I*e.v; }
-    else I=(i+1<elems.length)?V/Zs[i+1]:0; }
-  return Ik;
+    else { Jk[e.k]=V/e.v; I=(i+1<elems.length)?V/Zs[i+1]:0; } }
+  return {Ik,Jk};
 }
 function femClnSolution(sv,isE){
   const {mesh}=femState, Nn=mesh.nodes.length, {a,mu}=state.params;
   const Ec=new Float64Array(Nn);
   if(femState.s0){
     const {U,R:Rs,L:Ls}=femState.s0, s0v=femState.s0val;
-    const Ik=femLadderCurrents(sv,Rs,Ls,s0v);
-    const Ehat={}; let beta=[1]; Ehat[0]=U[0];
+    const {Ik,Jk}=femLadderCurrents(sv,Rs,Ls,s0v);
+    const Ehat={}, Hhat={}; let beta=[1]; Ehat[0]=U[0];
     for(let k=0;k<=5;k++){
       const rk=Rs[2*k], lk=Ls[2*k+1]; if(rk===undefined||lk===undefined) break;
-      const En=new Float64Array(Nn);
-      for(let i=0;i<Nn;i++){ let acc=0; for(let j=0;j<beta.length;j++) acc+=beta[j]*U[j+1][i]; En[i]=Ehat[2*k][i]+rk/lk*acc; }
-      Ehat[2*k+2]=En;
+      const A=new Float64Array(Nn), En=new Float64Array(Nn);
+      for(let i=0;i<Nn;i++){ let acc=0; for(let j=0;j<beta.length;j++) acc+=beta[j]*U[j+1][i]; A[i]=-rk*acc; En[i]=Ehat[2*k][i]-A[i]/lk; }
+      Ehat[2*k+2]=En; Hhat[2*k+1]=femHElemFromU(A,1,mu,a);
       const nb=new Array(beta.length+1).fill(0);
       for(let j=0;j<beta.length;j++){ nb[j]+=beta[j]; nb[j+1]+=beta[j]*rk/lk; }
       beta=nb;
     }
+    if(isE){ for(const k in Ik) if(Ehat[k]) for(let i=0;i<Nn;i++) Ec[i]+=Ik[k]*Rs[k]*Ehat[k][i]; return Ec; }
     for(const k in Ik) if(Ehat[k]) for(let i=0;i<Nn;i++) Ec[i]+=Ik[k]*Rs[k]*Ehat[k][i];
-  } else {
-    const Ik=femLadderCurrents(sv,femState.R,femState.L,0);
-    for(const k in Ik) for(let i=0;i<Nn;i++) Ec[i]+=Ik[k]*femState.R[k]*femState.E[k][i];
+    return {elem:femHElemFromU(Ec,sv,mu,a)};
   }
-  if(isE) return Ec;
-  return {elem:femHElemFromU(Ec,sv,mu,a)};
+  const {Ik,Jk}=femLadderCurrents(sv,femState.R,femState.L,0);
+  if(isE){ for(const k in Ik) for(let i=0;i<Nn;i++) Ec[i]+=Ik[k]*femState.R[k]*femState.E[k][i]; return Ec; }
+  if(femState.nmax>=2){ for(const k in Ik) for(let i=0;i<Nn;i++) Ec[i]+=Ik[k]*femState.R[k]*femState.E[k][i];
+    return {elem:femHElemFromU(Ec,sv,mu,a)}; }
+  const Hn=new Float64Array(Nn);
+  for(const k in Jk) for(let i=0;i<Nn;i++) Hn[i]+=Jk[k]*femState.H[k][i];
+  return Hn;
 }
 function femDrawField(){
   if(!femState) return;
