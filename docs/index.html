@@ -270,6 +270,7 @@ html{scroll-behavior:smooth}
         </select>
       </div>
       <div class="ctl"><label data-i18n="femStage">表示する場</label><select id="femStage"></select></div>
+      <div class="ctl"><label data-i18n="solN">素子数 N</label><select id="femN"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option></select></div>
       <div class="ctl"><label data-i18n="femS0">展開点 f0</label>
         <span><input type="checkbox" id="femS0On"> <span data-i18n="femS0Use">s0 展開</span>
         <input type="range" id="femF0" min="3" max="7" step="0.1" value="5" style="width:110px"> <span id="femF0Val">1.0×10⁵ Hz</span></span>
@@ -1105,6 +1106,7 @@ function drawSolPanel(){
   const s=Math.pow(10,parseFloat($('solS').value));
   const N=state.nmax+1;
   $('solN').value=N;
+  $('femN').value=N;
   $('solSVal').textContent='s = '+fmt(s,3);
   $('solNVal').textContent='N = '+N;
   const xis=Array.from({length:401},(_,i)=>i/400);
@@ -1660,6 +1662,7 @@ $('eStage').addEventListener('input',updateArrows);
 $('hStage').addEventListener('input',updateArrows);
 $('solS').addEventListener('input',()=>{ if(state&&state.R) drawZ(state.mk,state.n,state.params,state.R,state.L,MODELS[state.mk].mode); drawSolPanel(); });
 $('solN').addEventListener('input',()=>{ $('nmaxSlider').value=$('solN').value; update(); });
+$('femN').addEventListener('input',()=>{ $('nmaxSlider').value=$('femN').value; update(); });
 // click on the Z / error chart moves s to the clicked position
 function zChartClick(cv){
   return ev=>{
