@@ -270,7 +270,8 @@ html{scroll-behavior:smooth}
           <option value="40">a/40</option>
         </select>
       </div>
-      <div class="ctl"><label data-i18n="femStage">表示する場</label><select id="femStage"></select></div>
+      <div class="ctl"><label data-i18n="eStage">E の段</label><select id="femStageE"></select></div>
+      <div class="ctl"><label data-i18n="hStage">H の段</label><select id="femStageH"></select></div>
       <div class="ctl"><label data-i18n="solN">素子数 N</label><select id="femN"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option></select></div>
       <div class="ctl"><label data-i18n="femS0">展開点 f0</label>
         <span><input type="checkbox" id="femS0On"> <span data-i18n="femS0Use">s0 展開</span>
@@ -2016,14 +2017,19 @@ function femUpdate(){
   $('femF0Val').textContent=fmt(f0,3)+' Hz';
   femState.s0=s0On?femS0Ladder(nr,a,sigma,mu,s0,12):null;
   femState.s0val=s0; femState.f0=f0; femState.nmax=nmax;
-  // stage select
-  const sel=$('femStage'), prev=sel.value; sel.innerHTML='';
-  let stages;
-  if(s0On){ stages=[]; for(let k=0;k<=nmax;k++) stages.push((k%2===0?'E':'H')+k); }
-  else stages=[...Object.keys(res.E).map(k=>'E'+k),...Object.keys(res.H).map(k=>'H'+k)].sort((x,y)=>(+x.slice(1))-(+y.slice(1)));
-  for(const s of stages){ const o=document.createElement('option'); o.value=s; o.textContent=s[0]+sub(+s.slice(1)); sel.appendChild(o); }
-  for(const [v,lab] of [['CE',t('femClnE')],['CH',t('femClnH')]]){ const o=document.createElement('option'); o.value=v; o.textContent=lab; sel.appendChild(o); }
-  sel.value=(stages.includes(prev)||prev==='CE'||prev==='CH')?prev:(s0On?'E0':(stages.find(s=>s[0]==='H')||stages[0]));
+  // stage selects (E plot / H plot, independent)
+  const selE=$('femStageE'), selH=$('femStageH'), prevE=selE.value, prevH=selH.value;
+  selE.innerHTML=''; selH.innerHTML='';
+  let eStages, hStages;
+  if(s0On){ eStages=[]; hStages=[]; for(let k=0;k<=nmax;k++) (k%2===0?eStages:hStages).push((k%2===0?'E':'H')+k); }
+  else { eStages=Object.keys(res.E).map(k=>'E'+k).sort((x,y)=>(+x.slice(1))-(+y.slice(1)));
+         hStages=Object.keys(res.H).map(k=>'H'+k).sort((x,y)=>(+x.slice(1))-(+y.slice(1))); }
+  for(const s of eStages){ const o=document.createElement('option'); o.value=s; o.textContent='E'+sub(+s.slice(1)); selE.appendChild(o); }
+  { const o=document.createElement('option'); o.value='CE'; o.textContent=t('femClnE'); selE.appendChild(o); }
+  for(const s of hStages){ const o=document.createElement('option'); o.value=s; o.textContent='H'+sub(+s.slice(1)); selH.appendChild(o); }
+  { const o=document.createElement('option'); o.value='CH'; o.textContent=t('femClnH'); selH.appendChild(o); }
+  selE.value=(eStages.includes(prevE)||prevE==='CE')?prevE:'CE';
+  selH.value=(hStages.includes(prevH)||prevH==='CH')?prevH:'CH';
   femState.R=R; femState.L=L; femState.params=params; femState.nmax=nmax;
   femDrawField(); femDrawTable(R,L,ana,params,nmax); femDrawZ(R,L,params,nmax);
   drawRelPanel();
@@ -2176,14 +2182,14 @@ function femProfileErr(prof,xis,ex){
 }
 function femDrawField(){
   if(!femState) return;
-  const key=$('femStage').value, isE=key[0]==='E'||key==='CE', kk=+key.slice(1);
-  const stacked=(key==='CE'||key==='CH');
-  const stagePair=!stacked&&!femState.s0;
   const cv=$('femCanvas'); cv.height=700;
   const ctx=setupCanvas(cv);
   ctx.clearRect(0,0,cv.width,cv.height);
   const x0=76, w=800, h=290, yE=26, yH=372;
-  const errLine=$('femSolErrLine');
+  const sv=Math.pow(10,parseFloat($('femS').value));
+  const xis=Array.from({length:201},(_,i)=>i/200);
+  let exCache=null; const getEx=()=>exCache||(exCache=femExactProfiles(sv));
+  let anCache=null; const getAn=()=>anCache||(anCache=buildCLN('cylE',1,state.params,Math.max(femState.nmax,1)));
   const legend=(items,y0)=>{
     const lx=x0+10, ly=y0+30, lw2=250, lh=items.length*25+14;
     ctx.fillStyle='rgba(255,255,255,0.92)'; ctx.strokeStyle='#c6cfdd'; ctx.lineWidth=1.2;
@@ -2194,55 +2200,69 @@ function femDrawField(){
       ctx.beginPath(); ctx.moveTo(lx+12,yy-5); ctx.lineTo(lx+44,yy-5); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle='#111418'; ctx.fillText(it[0],lx+52,yy); });
   };
-  if(stacked){
-    const sv=Math.pow(10,parseFloat($('femS').value));
-    const ex=femExactProfiles(sv);
-    const Ec=femClnSolution(sv,true), Hc=femClnSolution(sv,false);
-    const profE=femRingProfile(Ec,false);
-    const profH=femExtrapolateEnd((Hc&&Hc.elem)?femRingProfile(Hc.elem,true):femRingProfile(Hc,false,true));
+  const normMax=prof=>{ const m=Math.max(...prof.map(p=>Math.abs(p[1])))||1; return prof.map(p=>[p[0],p[1]/m]); };
+  const keyE=$('femStageE').value, keyH=$('femStageH').value;
+  let errE=null, errH=null;
+  // E plot (upper)
+  if(keyE==='CE'){
+    const ex=getEx();
+    const profE=femRingProfile(femClnSolution(sv,true),false);
     femProfilePlot(ctx,x0,yE,w,h,'E [V/m]',RED,[
       {pts:ex.xis.map((x,i)=>[x,ex.E[i]]),color:'#222',lw:3.2,dash:[]},
       {pts:profE,color:RED,lw:2.6,dash:[8,4]}]);
-    femProfilePlot(ctx,x0,yH,w,h,'H [A/m]',BLUE,[
-      {pts:ex.xis.map((x,i)=>[x,ex.H[i]]),color:'#222',lw:3.2,dash:[]},
-      {pts:profH,color:BLUE,lw:2.6,dash:[8,4]}]);
-    legend([[t('exact'),'#222',[]],[t('solCln')+' E (N='+(femState.nmax+1)+')',RED,[8,4]],[t('solCln')+' H (N='+(femState.nmax+1)+')',BLUE,[8,4]]],yE);
-    ctx.fillStyle='#46505f'; ctx.font='13px sans-serif';
-    ctx.fillText('CLN'+(femState.s0?' s0':'')+', s='+fmt(sv,3)+' 1/s',x0+8,yH+h+34);
-    if(errLine){ errLine.style.display='';
-      $('femSolErrE').textContent=fmt(femProfileErr(profE,ex.xis,ex.E)*100,3)+' %';
-      $('femSolErrH').textContent=fmt(femProfileErr(profH,ex.xis,ex.H)*100,3)+' %'; }
-    return;
-  }
-  if(stagePair){
-    const ke=isE?kk:kk-1, kh=ke+1;
-    const an=buildCLN('cylE',1,state.params,Math.max(kh,1));
-    const xis=Array.from({length:201},(_,i)=>i/200);
-    const Ea=xis.map(xi=>pEval(an.E[ke],xi)), Ha=xis.map(xi=>pEval(an.H[kh],xi));
+    legend([[t('exact'),'#222',[]],[t('solCln')+' E (N='+(femState.nmax+1)+')',RED,[8,4]]],yE);
+    errE=femProfileErr(profE,ex.xis,ex.E);
+  } else if(femState.s0){
+    const j=(+keyE.slice(1))/2;
+    const profE=normMax(femRingProfile(femState.s0.U[j],false));
+    femProfilePlot(ctx,x0,yE,w,h,'u'+sub(j)+' (E)',RED,[{pts:profE,color:RED,lw:2.6,dash:[]}]);
+    legend([['FEM u'+sub(j),RED,[]]],yE);
+  } else {
+    const ke=+keyE.slice(1), an=getAn();
+    const Ea=xis.map(xi=>pEval(an.E[ke],xi));
     const profE=femRingProfile(femState.E[ke],false);
-    const hasH=!!femState.H[kh];
-    const profH=hasH?femExtrapolateEnd(femRingProfile(femState.H[kh],false,true)):null;
     femProfilePlot(ctx,x0,yE,w,h,'E'+sub(ke)+' [V/m]',RED,[
       {pts:xis.map((x,i)=>[x,Ea[i]]),color:'#222',lw:3.2,dash:[]},
       {pts:profE,color:RED,lw:2.6,dash:[8,4]}]);
-    const hSeries=[{pts:xis.map((x,i)=>[x,Ha[i]]),color:'#222',lw:3.2,dash:[]}];
-    if(profH) hSeries.push({pts:profH,color:BLUE,lw:2.6,dash:[8,4]});
-    femProfilePlot(ctx,x0,yH,w,h,'H'+sub(kh)+' [A/m]',BLUE,hSeries);
-    legend([[t('exact'),'#222',[]],['FEM E'+sub(ke),RED,[8,4]],['FEM H'+sub(kh),BLUE,[8,4]]],yE);
-    if(errLine){ errLine.style.display='';
-      $('femSolErrE').textContent=fmt(femProfileErr(profE,xis,Ea)*100,3)+' %';
-      $('femSolErrH').textContent=profH?fmt(femProfileErr(profH,xis,Ha)*100,3)+' %':'—'; }
-    return;
+    legend([[t('exact'),'#222',[]],['FEM E'+sub(ke),RED,[8,4]]],yE);
+    errE=femProfileErr(profE,xis,Ea);
   }
-  // s0 moment fields
-  const j=isE?kk/2:(kk-1)/2;
-  const Uj=femState.s0.U[j];
-  const normMax=prof=>{ const m=Math.max(...prof.map(p=>Math.abs(p[1])))||1; return prof.map(p=>[p[0],p[1]/m]); };
-  const profE=normMax(femRingProfile(Uj,false));
-  const profH=normMax(femRingProfile(femHElemFromU(Uj,femState.s0val,state.params.mu,state.params.a),true));
-  femProfilePlot(ctx,x0,yE,w,h,'u'+sub(j)+' (E)',RED,[{pts:profE,color:RED,lw:2.6,dash:[]}]);
-  femProfilePlot(ctx,x0,yH,w,h,'H(u'+sub(j)+')',BLUE,[{pts:profH,color:BLUE,lw:2.6,dash:[]}]);
-  if(errLine) errLine.style.display='none';
+  // H plot (lower)
+  if(keyH==='CH'){
+    const ex=getEx();
+    const Hc=femClnSolution(sv,false);
+    const profH=femExtrapolateEnd((Hc&&Hc.elem)?femRingProfile(Hc.elem,true):femRingProfile(Hc,false,true));
+    femProfilePlot(ctx,x0,yH,w,h,'H [A/m]',BLUE,[
+      {pts:ex.xis.map((x,i)=>[x,ex.H[i]]),color:'#222',lw:3.2,dash:[]},
+      {pts:profH,color:BLUE,lw:2.6,dash:[8,4]}]);
+    legend([[t('exact'),'#222',[]],[t('solCln')+' H (N='+(femState.nmax+1)+')',BLUE,[8,4]]],yH);
+    errH=femProfileErr(profH,ex.xis,ex.H);
+  } else if(femState.s0){
+    const j=((+keyH.slice(1))-1)/2;
+    const profH=normMax(femRingProfile(femHElemFromU(femState.s0.U[j],femState.s0val,state.params.mu,state.params.a),true));
+    femProfilePlot(ctx,x0,yH,w,h,'H(u'+sub(j)+')',BLUE,[{pts:profH,color:BLUE,lw:2.6,dash:[]}]);
+    legend([['FEM H(u'+sub(j)+')',BLUE,[]]],yH);
+  } else {
+    const kh=+keyH.slice(1), an=getAn();
+    const Ha=xis.map(xi=>pEval(an.H[kh],xi));
+    const profH=femExtrapolateEnd(femRingProfile(femState.H[kh],false,true));
+    femProfilePlot(ctx,x0,yH,w,h,'H'+sub(kh)+' [A/m]',BLUE,[
+      {pts:xis.map((x,i)=>[x,Ha[i]]),color:'#222',lw:3.2,dash:[]},
+      {pts:profH,color:BLUE,lw:2.6,dash:[8,4]}]);
+    legend([[t('exact'),'#222',[]],['FEM H'+sub(kh),BLUE,[8,4]]],yH);
+    errH=femProfileErr(profH,xis,Ha);
+  }
+  if(keyE==='CE'||keyH==='CH'){
+    ctx.fillStyle='#46505f'; ctx.font='13px sans-serif';
+    ctx.fillText('CLN'+(femState.s0?' s0':'')+', s='+fmt(sv,3)+' 1/s',x0+8,yH+h+34);
+  }
+  const errLine=$('femSolErrLine');
+  if(errLine){
+    if(errE===null&&errH===null) errLine.style.display='none';
+    else { errLine.style.display='';
+      $('femSolErrE').textContent=errE===null?'—':fmt(errE*100,3)+' %';
+      $('femSolErrH').textContent=errH===null?'—':fmt(errH*100,3)+' %'; }
+  }
 }
 function femDrawTable(R,L,ana,params,nmax){
   const {a,sigma,mu}=params;
@@ -2338,7 +2358,8 @@ $('femS').addEventListener('input',()=>{ femSLabel(); if(femState){ femDrawField
 femSLabel();
 document.querySelectorAll('.qbtn[data-help]').forEach(b=>b.addEventListener('click',()=>{ const d=$(b.dataset.help); d.style.display=d.style.display==='block'?'none':'block'; }));
 document.querySelectorAll('.qaSendBtn').forEach(b=>b.addEventListener('click',()=>{ const ta=b.closest('.helpPanel').querySelector('.qaText'); const q=ta.value.trim(); if(!q) return; const subj=t('qaSubj')+'（'+t(b.dataset.panel)+'）'; location.href='mailto:kameari-cln@muse.ai?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(q); }));
-$('femStage').addEventListener('input',femDrawField);
+$('femStageE').addEventListener('input',femDrawField);
+$('femStageH').addEventListener('input',femDrawField);
 let lastNarrow=window.innerWidth<=640, rzTimer=null;
 window.addEventListener('resize',()=>{ const n=window.innerWidth<=640; if(n===lastNarrow) return; lastNarrow=n;
   clearTimeout(rzTimer); rzTimer=setTimeout(()=>{ update(); femUpdate(); },250); });
