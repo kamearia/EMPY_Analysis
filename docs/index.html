@@ -66,7 +66,8 @@ html{scroll-behavior:smooth}
   #zoomOverlay{position:fixed;inset:0;background:rgba(10,14,20,.88);z-index:1000;display:none;flex-direction:column}
   #zoomOverlay.open{display:flex}
   #zoomBar{display:flex;gap:8px;align-items:center;padding:10px 14px;color:#fff;font-size:15px}
-  #zoomBar button{font-size:17px;padding:4px 14px;border-radius:6px;border:1px solid #5a6a82;background:#1c2430;color:#fff;cursor:pointer}
+  #zoomBar button{font-size:18px;padding:8px 16px;min-height:44px;min-width:52px;border-radius:6px;border:1px solid #5a6a82;background:#1c2430;color:#fff;cursor:pointer}
+  #zoomCloseBig{position:absolute;right:12px;bottom:12px;z-index:5;font-size:18px;padding:10px 18px;min-height:48px;border-radius:8px;border:1px solid #5a6a82;background:#1c2430;color:#fff;cursor:pointer}
   #zoomView{flex:1;overflow:hidden;position:relative;cursor:grab;touch-action:none}
   #zoomImg{position:absolute;left:0;top:0;background:#fff;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
 </style>
@@ -2347,27 +2348,55 @@ femUpdate();
 // ---- figure zoom overlay ----
 (function(){
   const ov=document.createElement('div'); ov.id='zoomOverlay';
-  ov.innerHTML='<div id="zoomBar"><button id="zoomOut" type="button">−</button><button id="zoomIn" type="button">＋</button><button id="zoomFit" type="button">Fit</button><span id="zoomPct"></span><span style="flex:1"></span><button id="zoomClose" type="button">×</button></div><div id="zoomView"><img id="zoomImg" alt=""></div>';
+  ov.innerHTML='<div id="zoomBar"><button id="zoomOut" type="button">−</button><button id="zoomIn" type="button">＋</button><button id="zoomFit" type="button">Fit</button><span id="zoomPct"></span><span style="flex:1"></span><button id="zoomClose" type="button">× 閉じる</button></div><div id="zoomView"><img id="zoomImg" alt=""><button id="zoomCloseBig" type="button">× 閉じる</button></div>';
   document.body.appendChild(ov);
   const view=ov.querySelector('#zoomView'), img=ov.querySelector('#zoomImg'), pct=ov.querySelector('#zoomPct');
-  let scale=1, tx=0, ty=0, natW=0, natH=0;
-  function apply(){ img.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')'; pct.textContent=Math.round(scale*100)+'%'; }
+  let scale=1, fitScale=1, tx=0, ty=0, natW=0, natH=0, pushed=false;
+  function clampPan(){ const vw=view.clientWidth, vh=view.clientHeight, iw=natW*scale, ih=natH*scale, keep=80;
+    tx=Math.max(keep-iw,Math.min(vw-keep,tx)); ty=Math.max(keep-ih,Math.min(vh-keep,ty)); }
+  function apply(){ clampPan(); img.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')'; pct.textContent=Math.round(scale*100)+'%'; }
   function fit(){ const vw=view.clientWidth, vh=view.clientHeight; if(!natW||!vw) return;
-    scale=Math.min(vw/natW, vh/natH); tx=(vw-natW*scale)/2; ty=(vh-natH*scale)/2; apply(); }
+    scale=Math.min(vw/natW, vh/natH); fitScale=scale; tx=(vw-natW*scale)/2; ty=(vh-natH*scale)/2; apply(); }
   function zoomAt(cx,cy,f){ const ns=Math.max(0.05,Math.min(20,scale*f));
     tx=cx-(cx-tx)*ns/scale; ty=cy-(cy-ty)*ns/scale; scale=ns; apply(); }
   function open(src,w,h){ natW=w; natH=h; img.style.width=w+'px'; img.style.height=h+'px';
-    img.onload=()=>fit(); img.src=src; ov.classList.add('open'); if(img.complete) fit(); }
-  function close(){ ov.classList.remove('open'); img.src=''; }
-  ov.querySelector('#zoomClose').addEventListener('click',close);
+    img.onload=()=>fit(); img.src=src; ov.classList.add('open'); if(img.complete) fit();
+    if(!pushed){ try{ history.pushState({clnZoom:1},''); pushed=true; }catch(e){} } }
+  function close(fromPop){ ov.classList.remove('open'); img.src='';
+    if(pushed){ pushed=false; if(!fromPop){ try{ history.back(); }catch(e){} } } }
+  window.addEventListener('popstate',()=>{ if(ov.classList.contains('open')) close(true); });
+  ov.querySelector('#zoomClose').addEventListener('click',()=>close());
+  ov.querySelector('#zoomCloseBig').addEventListener('click',e=>{ e.stopPropagation(); close(); });
   ov.querySelector('#zoomIn').addEventListener('click',()=>zoomAt(view.clientWidth/2,view.clientHeight/2,1.3));
   ov.querySelector('#zoomOut').addEventListener('click',()=>zoomAt(view.clientWidth/2,view.clientHeight/2,1/1.3));
   ov.querySelector('#zoomFit').addEventListener('click',fit);
   view.addEventListener('wheel',e=>{ e.preventDefault(); const r=view.getBoundingClientRect(); zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.15:1/1.15); },{passive:false});
-  let drag=null;
-  view.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY,tx,ty}; view.setPointerCapture(e.pointerId); view.style.cursor='grabbing'; });
-  view.addEventListener('pointermove',e=>{ if(!drag) return; tx=drag.tx+(e.clientX-drag.x); ty=drag.ty+(e.clientY-drag.y); apply(); });
-  view.addEventListener('pointerup',()=>{ drag=null; view.style.cursor='grab'; });
+  const pointers=new Map(); let drag=null, pinch=null, tapInfo=null;
+  view.addEventListener('pointerdown',e=>{ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2){ const ps=[...pointers.values()];
+      pinch={d:Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y),scale,tx,ty,
+        cx:(ps[0].x+ps[1].x)/2, cy:(ps[0].y+ps[1].y)/2}; drag=null; tapInfo=null; }
+    else if(pointers.size===1){ drag={x:e.clientX,y:e.clientY,tx,ty}; tapInfo={x:e.clientX,y:e.clientY,t:Date.now(),target:e.target}; }
+    view.setPointerCapture(e.pointerId); view.style.cursor='grabbing'; });
+  view.addEventListener('pointermove',e=>{ if(!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pointers.size===2){ const ps=[...pointers.values()];
+      const d=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y), r=view.getBoundingClientRect();
+      const cx=(ps[0].x+ps[1].x)/2-r.left, cy=(ps[0].y+ps[1].y)/2-r.top;
+      const ns=Math.max(0.05,Math.min(20,pinch.scale*d/(pinch.d||1)));
+      tx=cx-(pinch.cx-r.left-pinch.tx)*ns/pinch.scale; ty=cy-(pinch.cy-r.top-pinch.ty)*ns/pinch.scale;
+      scale=ns; apply(); return; }
+    if(drag){ tx=drag.tx+(e.clientX-drag.x); ty=drag.ty+(e.clientY-drag.y); apply(); } });
+  function endPointer(e){ pointers.delete(e.pointerId);
+    if(pointers.size<2) pinch=null;
+    if(pointers.size===1){ const p=[...pointers.values()][0]; drag={x:p.x,y:p.y,tx,ty}; }
+    if(pointers.size===0){ view.style.cursor='grab';
+      if(tapInfo&&Date.now()-tapInfo.t<350&&Math.hypot(e.clientX-tapInfo.x,e.clientY-tapInfo.y)<8){
+        if(tapInfo.target===view) close();
+        else if(scale<=fitScale*1.05) close(); else fit(); }
+      drag=null; tapInfo=null; } }
+  view.addEventListener('pointerup',endPointer);
+  view.addEventListener('pointercancel',endPointer);
   view.addEventListener('dblclick',e=>{ const r=view.getBoundingClientRect(); zoomAt(e.clientX-r.left,e.clientY-r.top,1.6); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&ov.classList.contains('open')) close(); });
   // Z charts: click sets s (see zChartClick), so zoom opens on double-click there
