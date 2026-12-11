@@ -2359,10 +2359,18 @@ femUpdate();
     scale=Math.min(vw/natW, vh/natH); fitScale=scale; tx=(vw-natW*scale)/2; ty=(vh-natH*scale)/2; apply(); }
   function zoomAt(cx,cy,f){ const ns=Math.max(0.05,Math.min(20,scale*f));
     tx=cx-(cx-tx)*ns/scale; ty=cy-(cy-ty)*ns/scale; scale=ns; apply(); }
+  function placeOverlay(){ const vv=window.visualViewport; if(!vv) return;
+    ov.style.left=vv.offsetLeft+'px'; ov.style.top=vv.offsetTop+'px';
+    ov.style.width=vv.width+'px'; ov.style.height=vv.height+'px';
+    ov.style.right='auto'; ov.style.bottom='auto'; }
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',()=>{ if(ov.classList.contains('open')){ placeOverlay(); fit(); } });
+    window.visualViewport.addEventListener('scroll',()=>{ if(ov.classList.contains('open')) placeOverlay(); }); }
   function open(src,w,h){ natW=w; natH=h; img.style.width=w+'px'; img.style.height=h+'px';
-    img.onload=()=>fit(); img.src=src; ov.classList.add('open'); if(img.complete) fit();
+    img.onload=()=>fit(); img.src=src; ov.classList.add('open'); placeOverlay(); if(img.complete) fit();
     if(!pushed){ try{ history.pushState({clnZoom:1},''); pushed=true; }catch(e){} } }
   function close(fromPop){ ov.classList.remove('open'); img.src='';
+    ov.style.left=ov.style.top=ov.style.width=ov.style.height=ov.style.right=ov.style.bottom='';
     if(pushed){ pushed=false; if(!fromPop){ try{ history.back(); }catch(e){} } } }
   window.addEventListener('popstate',()=>{ if(ov.classList.contains('open')) close(true); });
   ov.querySelector('#zoomClose').addEventListener('click',()=>close());
