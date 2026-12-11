@@ -58,7 +58,7 @@ html{scroll-behavior:smooth}
 
   #zCanvas{max-width:580px} #zErrCanvas{max-width:580px} #zBracketCanvas{max-width:580px}
   #profCanvas{max-width:620px} #arrowCanvas{max-width:600px} #solCanvas{max-width:740px}
-  #femCanvas{max-width:420px} #femZCanvas{max-width:420px} #femErrCanvas{max-width:420px} #femBracketCanvas{max-width:420px}
+  #femCanvasE{max-width:420px} #femCanvasH{max-width:420px} #femZCanvas{max-width:420px} #femErrCanvas{max-width:420px} #femBracketCanvas{max-width:420px}
   #relCanvas{max-width:620px}
   .card{padding:10px 12px} .note{font-size:12.5px;margin:6px 0}
   #femTable th,#femTable td{padding:2px 4px}
@@ -270,8 +270,6 @@ html{scroll-behavior:smooth}
           <option value="40">a/40</option>
         </select>
       </div>
-      <div class="ctl"><label data-i18n="eStage">E の段</label><select id="femStageE"></select></div>
-      <div class="ctl"><label data-i18n="hStage">H の段</label><select id="femStageH"></select></div>
       <div class="ctl"><label data-i18n="solN">素子数 N</label><select id="femN"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option></select></div>
       <div class="ctl"><label data-i18n="femS0">展開点 f0</label>
         <span><input type="checkbox" id="femS0On"> <span data-i18n="femS0Use">s0 展開</span>
@@ -283,7 +281,10 @@ html{scroll-behavior:smooth}
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start">
       <div style="flex:1 1 340px;max-width:420px">
-        <canvas id="femCanvas" width="920" height="700" style="width:100%"></canvas>
+        <div style="margin:4px 0"><label data-i18n="eStage">E の段</label> <select id="femStageE"></select></div>
+        <canvas id="femCanvasE" width="920" height="330" style="width:100%"></canvas>
+        <div style="margin:8px 0 4px"><label data-i18n="hStage">H の段</label> <select id="femStageH"></select></div>
+        <canvas id="femCanvasH" width="920" height="365" style="width:100%"></canvas>
         <p class="note" id="femSolErrLine"><span data-i18n="solErrLabel">最大相対誤差（厳密解の最大値に対する比）</span>: E <span class="err" id="femSolErrE"></span>、H <span class="err" id="femSolErrH"></span></p>
       </div>
       <div style="flex:1 1 340px;min-width:300px">
@@ -2182,23 +2183,24 @@ function femProfileErr(prof,xis,ex){
 }
 function femDrawField(){
   if(!femState) return;
-  const cv=$('femCanvas'); cv.height=700;
-  const ctx=setupCanvas(cv);
-  ctx.clearRect(0,0,cv.width,cv.height);
-  const x0=76, w=800, h=290, yE=26, yH=372;
+  const cvE=$('femCanvasE'), cvH=$('femCanvasH');
+  cvE.height=330; cvH.height=365;
+  const ctx=setupCanvas(cvE), ctxH=setupCanvas(cvH);
+  ctx.clearRect(0,0,cvE.width,cvE.height); ctxH.clearRect(0,0,cvH.width,cvH.height);
+  const x0=76, w=800, h=290, yE=14, yH=14;
   const sv=Math.pow(10,parseFloat($('femS').value));
   const xis=Array.from({length:201},(_,i)=>i/200);
   let exCache=null; const getEx=()=>exCache||(exCache=femExactProfiles(sv));
   let anCache=null; const getAn=()=>anCache||(anCache=buildCLN('cylE',1,state.params,Math.max(femState.nmax,1)));
-  const legend=(items,y0)=>{
+  const legend=(items,c,y0)=>{
     const lx=x0+10, ly=y0+30, lw2=250, lh=items.length*25+14;
-    ctx.fillStyle='rgba(255,255,255,0.92)'; ctx.strokeStyle='#c6cfdd'; ctx.lineWidth=1.2;
-    ctx.beginPath(); ctx.rect(lx,ly,lw2,lh); ctx.fill(); ctx.stroke();
-    ctx.font='15px sans-serif';
+    c.fillStyle='rgba(255,255,255,0.92)'; c.strokeStyle='#c6cfdd'; c.lineWidth=1.2;
+    c.beginPath(); c.rect(lx,ly,lw2,lh); c.fill(); c.stroke();
+    c.font='15px sans-serif';
     items.forEach((it,i)=>{ const yy=ly+22+i*25;
-      ctx.strokeStyle=it[1]; ctx.lineWidth=3.2; ctx.setLineDash(it[2]||[]);
-      ctx.beginPath(); ctx.moveTo(lx+12,yy-5); ctx.lineTo(lx+44,yy-5); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle='#111418'; ctx.fillText(it[0],lx+52,yy); });
+      c.strokeStyle=it[1]; c.lineWidth=3.2; c.setLineDash(it[2]||[]);
+      c.beginPath(); c.moveTo(lx+12,yy-5); c.lineTo(lx+44,yy-5); c.stroke(); c.setLineDash([]);
+      c.fillStyle='#111418'; c.fillText(it[0],lx+52,yy); });
   };
   const normMax=prof=>{ const m=Math.max(...prof.map(p=>Math.abs(p[1])))||1; return prof.map(p=>[p[0],p[1]/m]); };
   const keyE=$('femStageE').value, keyH=$('femStageH').value;
@@ -2210,13 +2212,13 @@ function femDrawField(){
     femProfilePlot(ctx,x0,yE,w,h,'E [V/m]',RED,[
       {pts:ex.xis.map((x,i)=>[x,ex.E[i]]),color:'#222',lw:3.2,dash:[]},
       {pts:profE,color:RED,lw:2.6,dash:[8,4]}]);
-    legend([[t('exact'),'#222',[]],[t('solCln')+' E (N='+(femState.nmax+1)+')',RED,[8,4]]],yE);
+    legend([[t('exact'),'#222',[]],[t('solCln')+' E (N='+(femState.nmax+1)+')',RED,[8,4]]],ctx,yE);
     errE=femProfileErr(profE,ex.xis,ex.E);
   } else if(femState.s0){
     const j=(+keyE.slice(1))/2;
     const profE=normMax(femRingProfile(femState.s0.U[j],false));
     femProfilePlot(ctx,x0,yE,w,h,'u'+sub(j)+' (E)',RED,[{pts:profE,color:RED,lw:2.6,dash:[]}]);
-    legend([['FEM u'+sub(j),RED,[]]],yE);
+    legend([['FEM u'+sub(j),RED,[]]],ctx,yE);
   } else {
     const ke=+keyE.slice(1), an=getAn();
     const Ea=xis.map(xi=>pEval(an.E[ke],xi));
@@ -2224,7 +2226,7 @@ function femDrawField(){
     femProfilePlot(ctx,x0,yE,w,h,'E'+sub(ke)+' [V/m]',RED,[
       {pts:xis.map((x,i)=>[x,Ea[i]]),color:'#222',lw:3.2,dash:[]},
       {pts:profE,color:RED,lw:2.6,dash:[8,4]}]);
-    legend([[t('exact'),'#222',[]],['FEM E'+sub(ke),RED,[8,4]]],yE);
+    legend([[t('exact'),'#222',[]],['FEM E'+sub(ke),RED,[8,4]]],ctx,yE);
     errE=femProfileErr(profE,xis,Ea);
   }
   // H plot (lower)
@@ -2232,29 +2234,29 @@ function femDrawField(){
     const ex=getEx();
     const Hc=femClnSolution(sv,false);
     const profH=femExtrapolateEnd((Hc&&Hc.elem)?femRingProfile(Hc.elem,true):femRingProfile(Hc,false,true));
-    femProfilePlot(ctx,x0,yH,w,h,'H [A/m]',BLUE,[
+    femProfilePlot(ctxH,x0,yH,w,h,'H [A/m]',BLUE,[
       {pts:ex.xis.map((x,i)=>[x,ex.H[i]]),color:'#222',lw:3.2,dash:[]},
       {pts:profH,color:BLUE,lw:2.6,dash:[8,4]}]);
-    legend([[t('exact'),'#222',[]],[t('solCln')+' H (N='+(femState.nmax+1)+')',BLUE,[8,4]]],yH);
+    legend([[t('exact'),'#222',[]],[t('solCln')+' H (N='+(femState.nmax+1)+')',BLUE,[8,4]]],ctxH,yH);
     errH=femProfileErr(profH,ex.xis,ex.H);
   } else if(femState.s0){
     const j=((+keyH.slice(1))-1)/2;
     const profH=normMax(femRingProfile(femHElemFromU(femState.s0.U[j],femState.s0val,state.params.mu,state.params.a),true));
-    femProfilePlot(ctx,x0,yH,w,h,'H(u'+sub(j)+')',BLUE,[{pts:profH,color:BLUE,lw:2.6,dash:[]}]);
-    legend([['FEM H(u'+sub(j)+')',BLUE,[]]],yH);
+    femProfilePlot(ctxH,x0,yH,w,h,'H(u'+sub(j)+')',BLUE,[{pts:profH,color:BLUE,lw:2.6,dash:[]}]);
+    legend([['FEM H(u'+sub(j)+')',BLUE,[]]],ctxH,yH);
   } else {
     const kh=+keyH.slice(1), an=getAn();
     const Ha=xis.map(xi=>pEval(an.H[kh],xi));
     const profH=femExtrapolateEnd(femRingProfile(femState.H[kh],false,true));
-    femProfilePlot(ctx,x0,yH,w,h,'H'+sub(kh)+' [A/m]',BLUE,[
+    femProfilePlot(ctxH,x0,yH,w,h,'H'+sub(kh)+' [A/m]',BLUE,[
       {pts:xis.map((x,i)=>[x,Ha[i]]),color:'#222',lw:3.2,dash:[]},
       {pts:profH,color:BLUE,lw:2.6,dash:[8,4]}]);
-    legend([[t('exact'),'#222',[]],['FEM H'+sub(kh),BLUE,[8,4]]],yH);
+    legend([[t('exact'),'#222',[]],['FEM H'+sub(kh),BLUE,[8,4]]],ctxH,yH);
     errH=femProfileErr(profH,xis,Ha);
   }
   if(keyE==='CE'||keyH==='CH'){
-    ctx.fillStyle='#46505f'; ctx.font='13px sans-serif';
-    ctx.fillText('CLN'+(femState.s0?' s0':'')+', s='+fmt(sv,3)+' 1/s',x0+8,yH+h+34);
+    ctxH.fillStyle='#46505f'; ctxH.font='13px sans-serif';
+    ctxH.fillText('CLN'+(femState.s0?' s0':'')+', s='+fmt(sv,3)+' 1/s',x0+8,yH+h+34);
   }
   const errLine=$('femSolErrLine');
   if(errLine){
