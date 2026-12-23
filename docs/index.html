@@ -1118,7 +1118,7 @@ function drawModelSketch(mk,n,m){
     // E mode: H_y along +y; H mode: E positive direction is -y
     for(const y of [66,96]) s+=eMode?ar(82,y,178,y,hCol):ar(178,y,82,y,hCol);
     s+=tx(88,142,eMode?'E<tspan dy="3" font-size="10">z</tspan>':'H<tspan dy="3" font-size="10">z</tspan>',vCol);
-    s+=tx(148,142,eMode?'H<tspan dy="3" font-size="10">y</tspan>':'E<tspan dy="3" font-size="10">y</tspan>',hCol);
+    s+=tx(148,142,eMode?'H<tspan dy="3" font-size="10">y</tspan>':'E<tspan dy="3" font-size="10">−y</tspan>',hCol);
   } else if(mk==='sph'){
     s+=`<circle cx="120" cy="88" r="58" fill="#fff" stroke="${K}" stroke-width="2"/>`;
     s+=`<ellipse cx="120" cy="88" rx="58" ry="17" fill="none" stroke="#9db6d8" stroke-width="1.4" stroke-dasharray="4 3"/>`;
@@ -1159,7 +1159,7 @@ function drawModelSketch(mk,n,m){
       // E mode: H_theta along +theta; H mode: E positive direction is -theta
       for(const y of [78,106]) s+=eMode?pa(`M62,${y} Q120,${y+22} 178,${y}`,aCol):pa(`M178,${y} Q120,${y+22} 62,${y}`,aCol);
       s+=tx(190,66,eMode?'E<tspan dy="3" font-size="10">z</tspan>':'H<tspan dy="3" font-size="10">z</tspan>',vCol,13);
-      s+=tx(190,110,eMode?'H<tspan dy="3" font-size="10">θ</tspan>':'E<tspan dy="3" font-size="10">θ</tspan>',aCol,13);
+      s+=tx(190,110,eMode?'H<tspan dy="3" font-size="10">θ</tspan>':'E<tspan dy="3" font-size="10">−θ</tspan>',aCol,13);
     }
   }
   s+='</svg>';
@@ -1870,9 +1870,9 @@ function drawCylinder3D(ctx,mk,n,eP,hV,eStage,hStage){
         } else if(eStage%2===0){ // axial
           const v=pEval(eP,r)/emax; if(Math.abs(v)<0.06) continue;
           p1=[x,y,zm+(v>0?0.30:-0.30)];
-        } else { // azimuthal
+        } else { // azimuthal (H mode: E positive direction is -theta)
           const v=pEval(eP,r)/emax; if(Math.abs(v)<0.06) continue;
-          const s=v>0?1:-1;
+          const s=(v>0?1:-1)*(mk==='cylH'?-1:1);
           p1=[x-Math.sin(th)*s*0.15, y+Math.cos(th)*s*0.15, zm];
         }
       }
@@ -1930,7 +1930,7 @@ function drawPlane3D(ctx,mk,eP,hV,eStage,hStage){
     const pz=toPx([0,0,1.02],pan); ctx.fillText('z',pz[0]+3,pz[1]);
     const px=toPx([1.1,0,0],pan); ctx.fillText('x',px[0]+3,px[1]);
   }
-  function slabArrows(pan,g,mx,stage,color){
+  function slabArrows(pan,g,mx,stage,color,sgn){
     const zDir = stage%2===0; // even stage: z direction, odd: y direction
     for(let x=-0.85;x<=0.851;x+=0.17) for(let z=-0.72;z<=0.721;z+=0.18){
       let p1;
@@ -1939,7 +1939,7 @@ function drawPlane3D(ctx,mk,eP,hV,eStage,hStage){
         p1=[x,0,z+(v>0?0.15:-0.15)];
       } else {
         if(x===0) continue;
-        const v=pEval(g,Math.abs(x))/mx*(x>0?1:-1); if(Math.abs(v)<0.06) continue;
+        const v=pEval(g,Math.abs(x))/mx*(x>0?1:-1)*(sgn||1); if(Math.abs(v)<0.06) continue;
         p1=[x, v>0?0.30:-0.30, z];
       }
       const p0=toPx([x,0,z],pan), q1=toPx(p1,pan);
@@ -1947,7 +1947,7 @@ function drawPlane3D(ctx,mk,eP,hV,eStage,hStage){
     }
   }
   slabFrame(panels[0]); slabMesh(panels[0],hV,hMax,BLUES,0.75); slabArrows(panels[0],hV,hMax,hStage,'#08306b');
-  slabFrame(panels[1]); slabMesh(panels[1],eP,eMax,REDS,0.70); slabArrows(panels[1],eP,eMax,eStage,'#67000d');
+  slabFrame(panels[1]); slabMesh(panels[1],eP,eMax,REDS,0.70); slabArrows(panels[1],eP,eMax,eStage,'#67000d',mk==='planeH'?-1:1); // H mode: E along -y
   panelTitles(ctx,panels,hStage,eStage,'x-z plane','x-z plane');
   drawColorbar(ctx,panels[0].cx,panels[0].cy,BLUES,0.75,'|H|/|H|max');
   drawColorbar(ctx,panels[1].cx,panels[1].cy,REDS,0.70,'|E|/|E|max');
