@@ -1148,7 +1148,7 @@ function drawModelSketch(mk,n,m){
     s+=pa('M76,36 A62,16 0 0 1 148,30',K,1.8)+tx(100,20,'θ',K);
     if(mk==='hn'){
       for(const x of [82,158]) s+=ar(x,122,x,62,R);                    // E_z
-      s+=pa('M62,74 Q120,96 178,74',B);                                // H_theta
+      s+=pa('M178,74 Q120,96 62,74',B);                                // H_theta (+theta is right-to-left on the front side)
       s+=ar(120,96,68,106,B)+ar(120,96,172,106,B)+ar(120,96,120,122,B); // H_r
       s+=tx(190,66,'E<tspan dy="3" font-size="10">z</tspan>',R,13);
       s+=tx(190,104,'H<tspan dy="3" font-size="10">r</tspan>,H<tspan dy="3" font-size="10">θ</tspan>',B,13);
@@ -1156,8 +1156,9 @@ function drawModelSketch(mk,n,m){
     } else {
       const eMode=mk==='cylE', vCol=eMode?R:B, aCol=eMode?B:R;
       for(const x of [82,120,158]) s+=ar(x,122,x,62,vCol);
-      // E mode: H_theta along +theta; H mode: E positive direction is -theta
-      for(const y of [78,106]) s+=eMode?pa(`M62,${y} Q120,${y+22} 178,${y}`,aCol):pa(`M178,${y} Q120,${y+22} 62,${y}`,aCol);
+      // Front side: +theta runs right-to-left (z up, theta from x toward the viewer).
+      // E mode: H_theta along +theta; H mode: E positive direction is -theta.
+      for(const y of [78,106]) s+=eMode?pa(`M178,${y} Q120,${y+22} 62,${y}`,aCol):pa(`M62,${y} Q120,${y+22} 178,${y}`,aCol);
       s+=tx(190,66,eMode?'E<tspan dy="3" font-size="10">z</tspan>':'H<tspan dy="3" font-size="10">z</tspan>',vCol,13);
       s+=tx(190,110,eMode?'H<tspan dy="3" font-size="10">θ</tspan>':'E<tspan dy="3" font-size="10">−θ</tspan>',aCol,13);
     }
