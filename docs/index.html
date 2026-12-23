@@ -1418,39 +1418,123 @@ function drawModelSketch(mk,n,m){
 }
 
 
-// Continued-fraction display of Z(s) for the ladder above, following the
-// circuit type, expansion point f0 and element count N.  Coefficients are
-// normalised by Rc=1/(a sigma) and Lc=a mu, as in the notebooks' displayZ.
+// Continued-fraction display of Z(s) for the ladder above, following
+// CLN.displayZ() in the notebooks (see inside).
 function drawContinuedFraction(R,L,params,nmax,form,lf0){
+  // Mirrors CLN.displayZ() in the notebooks: title, kappa list (4g),
+  // R_c = 1/(a sigma), L_c = a mu (6g) and s_0 (6g, rad/s), then
+  // Z_CLN(s) as a continued fraction in kappa = R/R_c = L_c/L.
+  // Coefficients: ordinary kappa is an integer, Type 1 kappa has
+  // 3 significant figures, Type 2 kappa is rounded to 1 decimal and
+  // shown with 2 significant figures.  The fraction is assembled from
+  // the tail exactly as displayZ does, including the evaluated forms
+  // kappa/(L_c s) for a shunt L branch and L_c s/kappa for a terminal
+  // Type 1 E inductance.
   const Rc=1/(params.a*params.sigma), Lc=params.a*params.mu;
-  const coef=(v,unit)=>fmt(v,3)+' '+unit;
+  const frac=(num,den)=>'<span class="frac"><span class="num">'+num+'</span><span class="den">'+den+'</span></span>';
+  // Python-style .Ng formatting (displayZ kappa list / R_c, L_c, s_0).
+  const fmtG=(x,g)=>{
+    if(x===0) return '0';
+    const e=Math.floor(Math.log10(Math.abs(x)));
+    if(e>=g||e<-4){
+      let m=(x/Math.pow(10,e)).toPrecision(g);
+      if(m.includes('.')) m=m.replace(/0+$/,'').replace(/\.$/,'');
+      return m+'×10<sup>'+e+'</sup>';
+    }
+    let v=x.toPrecision(g);
+    if(v.includes('.')) v=v.replace(/0+$/,'').replace(/\.$/,'');
+    return v;
+  };
+  // sympy Float(x, prec) as displayZ prints it (9.0, 18.0, 0.0769, ...).
+  const fmtFloat=(x,prec)=>{
+    if(x===0) return '0';
+    let v=x.toPrecision(prec);
+    if(v.includes('e')){
+      const [m,e]=v.split('e');
+      let mm=m.includes('.')?m.replace(/0+$/,'').replace(/\.$/,'.0'):m+'.0';
+      return mm+'×10<sup>'+parseInt(e,10)+'</sup>';
+    }
+    if(v.includes('.')) v=v.replace(/0+$/,'').replace(/\.$/,'.0');
+    else v=v+'.0';
+    return v;
+  };
+  const coefK=k=>form==='ordinary' ? String(Math.round(k))
+    : form==='type2' ? fmtFloat(Math.round(k*10)/10,2)
+    : fmtFloat(k,3);
+  const RcS='R<sub>c</sub>', LcS='L<sub>c</sub>', s0S='s<sub>0</sub>';
+  // Element terms with their evaluated reciprocal (1/term) rendering.
   const elems=[];
   for(let k=0;k<=nmax;k++){
     if(k in R){
-      let z=coef(R[k]/Rc,'R<sub>c</sub>');
-      if(form==='type1e') z='<span class="frac"><span class="num">'+z+'</span><span class="den">1−s<sub>0</sub>/s</span></span>';
-      else if(form==='type1h') z=z+'(1−s/s<sub>0</sub>)';
-      elems.push({series:form!=='type1h',z});
+      const kap=R[k]/Rc, c=coefK(kap);
+      let html, inv;
+      if(form==='type1e'){
+        html=frac(c+' '+RcS,'1−'+s0S+'/s');
+        inv=frac(fmtFloat(1/kap,3)+'(1−'+s0S+'/s)',RcS);
+      } else if(form==='type1h'){
+        html=c+' '+RcS+'(1−s/'+s0S+')';
+        inv=frac('1',html);
+      } else if(form==='type2'){
+        html=c+' '+RcS;
+        inv=frac(fmtFloat(1/kap,2),RcS);
+      } else {
+        html=(Math.round(kap)===1?'':c+' ')+RcS;
+        inv=frac('1',html);
+      }
+      elems.push({t:'R',k,kap,html,inv});
     } else {
-      let z=coef(L[k]/Lc,'L<sub>c</sub>');
-      z=form==='type2'? z+'(s−s<sub>0</sub>)' : z+'s';
-      elems.push({series:form==='type1h',z});
+      const kap=Lc/L[k], c=coefK(kap);
+      let html, inv;
+      if(form==='type1h'){
+        html=fmtFloat(1/kap,3)+' '+LcS+' s';
+        inv=frac('1',html);
+      } else if(form==='type2'){
+        html=fmtFloat(1/kap,2)+' '+LcS+'(s−'+s0S+')';
+        inv=frac(c,LcS+'(s−'+s0S+')');
+      } else if(form==='type1e'){
+        html=frac(LcS+' s',c);
+        inv=frac(c,LcS+' s');
+      } else {
+        html=(Math.round(kap)===1?LcS:frac(LcS,c))+' s';
+        inv=frac(Math.round(kap)===1?'1':c,LcS+' s');
+      }
+      elems.push({t:'L',k,kap,html,inv});
     }
   }
-  const frac=(num,den)=>'<span class="frac"><span class="num">'+num+'</span><span class="den">'+den+'</span></span>';
-  function tail(i){
-    if(i===elems.length-1) return elems[i].z;
-    if(elems[i].series) return elems[i].z+' + '+tail(i+1);
-    return frac('1',frac('1',elems[i].z)+' + '+frac('1',tail(i+1)));
+  // Assemble from the tail as displayZ does.  A node is a term, an
+  // addition, or a reciprocal; reciprocals of terms use the evaluated
+  // form above, reciprocals of sums become a 1/(...) fraction.
+  const term=e=>({kind:'term',e});
+  const add=(a,b)=>({kind:'add',a,b});
+  const inv=a=>({kind:'inv',a});
+  let Z=null;
+  for(let i=elems.length-1;i>=0;i--){
+    const e=elems[i];
+    if(form==='type1h'){
+      // L: series sL; R: shunt R(1-s/s0), parallel form kept nested.
+      if(e.t==='L') Z=Z===null?term(e):add(term(e),Z);
+      else Z=Z===null?term(e):inv(add(inv(term(e)),inv(Z)));
+    } else if(e.t==='R'){
+      // Series R (ordinary / Type 2) or R/(1-s0/s) (Type 1 E).
+      Z=Z===null?term(e):add(term(e),Z);
+    } else {
+      // Shunt L branch in parallel with the rest.
+      Z=Z===null?term(e):inv(add(inv(term(e)),inv(Z)));
+    }
   }
-  const title=LANG==='en'?'Continued fraction of the impedance Z(s)':'インピーダンス Z(s) の連分数表示';
-  const note=LANG==='en'
-    ? 'N = '+(nmax+1)+(form==='ordinary'?'':' , f0 = '+fmt(lf0,4)+' Hz (s0 = 2πf0)')+' , R<sub>c</sub> = '+fmt(Rc,3)+' Ω, L<sub>c</sub> = '+fmt(Lc,3)+' H'
-    : '素子数 N = '+(nmax+1)+(form==='ordinary'?'':'、f0 = '+fmt(lf0,4)+' Hz（s0 = 2πf0）')+'、R<sub>c</sub> = '+fmt(Rc,3)+' Ω、L<sub>c</sub> = '+fmt(Lc,3)+' H';
+  const render=n=>n.kind==='term' ? n.e.html
+    : n.kind==='add' ? render(n.a)+' + '+render(n.b)
+    : n.a.kind==='term' ? n.a.e.inv
+    : frac('1',render(n.a));
+  const title=LANG==='en'?'Impedance Z<sub>CLN</sub>(s)':'インピーダンス Z<sub>CLN</sub>(s)';
+  const kappaHtml=elems.map(e=>'<span style="display:inline-block;min-width:44%">κ<sub>'+e.k+'</sub> = '+fmtG(e.kap,4)+'</span>').join('');
+  let repl=RcS+' = 1/(aσ) = '+fmtG(Rc,6)+',&ensp;'+LcS+' = aμ = '+fmtG(Lc,6);
+  if(form!=='ordinary') repl+='<br>'+s0S+' = '+fmtG(2*Math.PI*lf0,6)+' rad/s（f<sub>0</sub> = '+fmtG(lf0,6)+' Hz）';
   const fs=Math.max(11,17-(nmax+1)*0.35);
   $('ladderCF').innerHTML='<div class="cfTitle">'+title+'</div>'
-    +'<div class="cfBody" style="font-size:'+fs+'px">Z(s) = '+tail(0)+'</div>'
-    +'<p class="note" style="text-align:left">'+note+'</p>';
+    +'<div style="text-align:left;font-size:14px;line-height:1.7">'+kappaHtml+'</div>'
+    +'<p class="note" style="text-align:left;margin:4px 0"><b>'+(LANG==='en'?'Substitutions':'【適用する置き換えの式】')+'</b><br>'+repl+'</p>'
+    +'<div class="cfBody" style="font-size:'+fs+'px">Z<sub>CLN</sub>(s) = '+render(Z)+'</div>';
 }
 function drawTable(R,L,params,nmax,form){
   const {a,sigma,mu}=params;
