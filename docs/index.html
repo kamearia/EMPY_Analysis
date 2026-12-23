@@ -31,7 +31,7 @@
   #ladderCF .cfTitle{font-weight:600;text-align:left;margin-bottom:2px}
   /* The continued fraction is scaled down to fit the card width
      (fitContinuedFraction below); it never scrolls sideways. */
-  #ladderCF .cfBody{white-space:nowrap;line-height:1.5;text-align:left;overflow:hidden}
+  #ladderCF .cfBody{white-space:nowrap;line-height:1.5;text-align:left;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
   #ladderCF .cfFit{display:inline-block;white-space:nowrap;transform-origin:top left}
   .frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;margin:0 .06em}
   .frac>.num{border-bottom:1.5px solid currentColor;padding:0 .18em}
@@ -1440,16 +1440,37 @@ function fitContinuedFraction(){
   if(!body||!inner) return;
   inner.style.transform='none';
   body.style.height='';
-  const avail=body.clientWidth;
+  const avail=body.clientWidth-2;
   const w=Math.max(inner.offsetWidth,inner.scrollWidth);
   const h=inner.offsetHeight;
   if(!avail||!w||!h) return;
-  const scale=Math.min(1,avail/w);
-  inner.style.transform='translateX('+((avail-w*scale)/2)+'px) scale('+scale+')';
-  body.style.height=(h*scale)+'px';
+  let scale=Math.min(1,avail/w);
+  // Apply, then measure the actually rendered extent (fraction bars
+  // included) and shrink further if it still sticks out.  This
+  // self-corrects when the phone browser inflates the text after
+  // the first measurement (Android text autosizing / font scale),
+  // which previously left the fraction clipped on real devices
+  // even though offsetWidth said it fitted.
+  for(let i=0;i<4;i++){
+    inner.style.transform='translateX('+((avail-w*scale)/2)+'px) scale('+scale+')';
+    const br=body.getBoundingClientRect();
+    let minL=Infinity,maxR=-Infinity;
+    inner.querySelectorAll('*').forEach(el=>{
+      const r=el.getBoundingClientRect();
+      if(r.width){minL=Math.min(minL,r.left);maxR=Math.max(maxR,r.right);}
+    });
+    const ir=inner.getBoundingClientRect();
+    minL=Math.min(minL,ir.left); maxR=Math.max(maxR,ir.right);
+    const extent=maxR-minL;
+    if(!(extent>avail+0.5)) break;
+    scale*=avail/extent;
+  }
+  body.style.height=(h*scale+2)+'px';
 }
 window.addEventListener('resize',fitContinuedFraction);
 window.addEventListener('orientationchange',fitContinuedFraction);
+window.addEventListener('load',fitContinuedFraction);
+if(window.visualViewport) window.visualViewport.addEventListener('resize',fitContinuedFraction);
 if(window.ResizeObserver){
   let lastCfWidth=0;
   new ResizeObserver(entries=>{
@@ -1578,6 +1599,9 @@ function drawContinuedFraction(R,L,params,nmax,form,lf0){
     +'<p class="note" style="text-align:left;margin:4px 0"><b>'+(LANG==='en'?'Substitutions':'【適用する置き換えの式】')+'</b><br>'+repl+'</p>'
     +'<div class="cfBody" style="font-size:'+fs+'px"><span class="cfFit">Z<sub>CLN</sub>(s) = '+render(Z)+'</span></div>';
   fitContinuedFraction();
+  // Refit after the browser settles (text autosizing, font load).
+  requestAnimationFrame(fitContinuedFraction);
+  setTimeout(fitContinuedFraction,300);
 }
 function drawTable(R,L,params,nmax,form){
   const {a,sigma,mu}=params;
