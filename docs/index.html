@@ -1201,74 +1201,130 @@ function fmt(x,d=4){
 }
 
 function drawLadder(R,L,mode,nmax,form,target){
-  // form: 'ordinary' (series R, shunt sL), 'type2' (series R, shunt (s-s0)L
-  //   drawn as sL in series with -s0L), 'type1e' (shunt sL, series R/(1-s0/s)
-  //   drawn as R in parallel with -sR/s0), 'type1h' (series sL, shunt
-  //   R(1-s/s0) drawn as R in series with -sR/s0). Mirrors draw_causer_circuit.
+  // Mirrors CLN.draw_causer_circuit() in the notebooks: zigzag resistors,
+  // three-semicircle coils, all black; source circle at the left (current
+  // source I for Type 1 E, voltage source V with +/- otherwise); branch
+  // current arrows I_n; a shorting line closes the ladder when the last
+  // stage is a series element, otherwise it ends at the last shunt branch.
+  // form: 'ordinary' (series R_n, shunt L_n), 'type2' (series R_n, shunt
+  //   (s-s0)L_n drawn as sL_n in series with -s0L_n), 'type1e' (shunt sL_n,
+  //   series R_n/(1-s0/s) drawn as R_n in parallel with -sR_n/s0),
+  //   'type1h' (series sL_n, shunt R_n(1-s/s0) drawn as R_n in series
+  //   with -sR_n/s0).
   form=form||'ordinary'; target=target||'ladderSvg';
   const elems=[];
   for(let k=0;k<=nmax;k++){ if(k in R) elems.push({t:'R',k,v:R[k]}); if(k in L) elems.push({t:'L',k,v:L[k]}); }
   const isSeries=e=>form==='type1h' ? e.t==='L' : e.t==='R';
-  const W=920, x0=70,x1=880;
-  const yTop=form==='type1e'?95:55;
-  const yBot=yTop+110, H=yBot+45;
+  const W=920, xSrc=46, x0=122, x1=884;
+  const yTop=form==='type1e'?122:64;
+  const yBot=yTop+140, H=yBot+34;
   const nS=Math.max(elems.filter(isSeries).length,1);
-  const dx=(x1-x0)/nS;
+  const dx=(x1-x0)/nS, xEnd=x0+nS*dx;
   const yMid=(yTop+yBot)/2;
+  const SERIF="Georgia,'Times New Roman',serif";
   let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">`;
-  s+=`<line x1="20" y1="${yTop}" x2="${x1}" y2="${yTop}" stroke="#000" stroke-width="2.6"/>`;
-  s+=`<line x1="20" y1="${yBot}" x2="${x1}" y2="${yBot}" stroke="#000" stroke-width="2.6"/>`;
-  s+=`<text x="8" y="${yTop-8}" font-size="15">Z(s)</text>`;
-  s+=`<circle cx="20" cy="${yTop}" r="4" fill="#000"/><circle cx="20" cy="${yBot}" r="4" fill="#000"/>`;
-  const line=(xa,ya,xb,yb)=>`<line x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="#000" stroke-width="2.4"/>`;
-  const dot=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.2" fill="#000"/>`;
-  const rectH=(cx,y,label)=>`<rect x="${cx-26}" y="${y-13}" width="52" height="26" fill="#fff" stroke="#000" stroke-width="2.2"/><text x="${cx}" y="${y+5}" text-anchor="middle" font-size="14">${label}</text>`;
-  const rectV=(x,cy,label)=>`<rect x="${x-13}" y="${cy-22}" width="26" height="44" fill="#fff" stroke="#000" stroke-width="2.2"/><text x="${x}" y="${cy+5}" text-anchor="middle" font-size="13">${label}</text>`;
-  const coilV=(x,ya,yb)=>{ const h=yb-ya, seg=h/3;
-    return line(x,ya,x,ya+2)+`<path d="M ${x} ${ya+2} q -11 ${seg/2} 0 ${seg} q 11 ${seg/2} 0 ${seg} q -11 ${seg/2} 0 ${seg-2}" fill="none" stroke="#000" stroke-width="2.4"/>`; };
-  const coilH=(xa,xb,y)=>{ const w=Math.min(52,xb-xa-8), cx=(xa+xb)/2, seg=w/3;
-    return line(xa,y,cx-w/2,y)+`<path d="M ${cx-w/2} ${y} q ${seg/2} -11 ${seg} 0 q ${seg/2} 11 ${seg} 0 q ${seg/2} -11 ${seg} 0" fill="none" stroke="#000" stroke-width="2.4"/>`+line(cx+w/2,y,xb,y); };
-  let si=0;
-  for(const e of elems){
-    if(isSeries(e)){
-      const cx=x0+dx*si+dx/2;
-      if(form==='type1h'){
-        s+=coilH(x0+dx*si,x0+dx*(si+1),yTop);
-        s+=`<text x="${cx}" y="${yTop-20}" text-anchor="middle" font-size="14">sL${sub(e.k)}</text>`;
-        s+=`<text x="${cx}" y="${yTop+24}" text-anchor="middle" font-size="13" fill="#5a6270">${fmt(e.v,3)} H</text>`;
-      } else if(form==='type1e'){
-        const yBy=yTop-48, xb1=x0+dx*si+16, xb2=x0+dx*(si+1)-16;
-        s+=line(xb1,yTop,xb1,yBy)+line(xb2,yTop,xb2,yBy)+coilH(xb1,xb2,yBy)+dot(xb1,yTop)+dot(xb2,yTop);
-        s+=`<text x="${cx}" y="${yBy-16}" text-anchor="middle" font-size="13">−sR${sub(e.k)}/s₀</text>`;
-        s+=rectH(cx,yTop,'R'+sub(e.k));
-        s+=`<text x="${cx}" y="${yTop+24}" text-anchor="middle" font-size="13" fill="#5a6270">${fmt(e.v,3)} Ω</text>`;
-      } else {
-        s+=rectH(cx,yTop,'R'+sub(e.k));
-        s+=`<text x="${cx}" y="${yTop-20}" text-anchor="middle" font-size="13" fill="#5a6270">${fmt(e.v,3)} Ω</text>`;
-      }
-      si++;
-    } else {
-      const cx=x0+dx*si; // shunt at node before next series element (or at end)
-      if(form==='type2'){
-        s+=coilV(cx,yTop+4,yMid-2);
-        s+=`<text x="${cx+15}" y="${(yTop+yMid)/2+4}" font-size="14">sL${sub(e.k)}</text>`;
-        s+=line(cx,yMid-2,cx,yMid+2)+rectV(cx,(yMid+yBot)/2,'−s₀L'+sub(e.k))+line(cx,yBot-4,cx,yBot);
-        s+=`<text x="${cx}" y="${yBot+18}" text-anchor="middle" font-size="13" fill="#5a6270">${fmt(e.v,3)} H</text>`;
-      } else if(form==='type1h'){
-        s+=line(cx,yTop,cx,yTop+4)+rectV(cx,(yTop+yMid)/2,'R'+sub(e.k));
-        s+=coilV(cx,yMid+2,yBot-2);
-        s+=`<text x="${cx+15}" y="${(yMid+yBot)/2+4}" font-size="13">−sR${sub(e.k)}/s₀</text>`;
-        s+=`<text x="${cx}" y="${yBot+18}" text-anchor="middle" font-size="13" fill="#5a6270">${fmt(e.v,3)} Ω</text>`;
-      } else {
-        s+=line(cx,yTop,cx,yTop+22);
-        s+=`<path d="M ${cx} ${yTop+22} q -11 9 0 18 q 11 9 0 18 q -11 9 0 18" fill="none" stroke="#000" stroke-width="2.4"/>`;
-        s+=line(cx,yTop+76,cx,yBot);
-        s+=`<text x="${cx+13}" y="${yMid+4}" font-size="14">${form==='type1e'?'s':''}L${sub(e.k)}</text>`;
-        s+=`<text x="${cx}" y="${yBot+18}" text-anchor="middle" font-size="13" fill="#5a6270">${fmt(e.v,3)} H</text>`;
-      }
-      s+=dot(cx,yTop)+dot(cx,yBot);
-    }
+  s+=`<defs><marker id="lcArr" markerWidth="9" markerHeight="9" refX="6.5" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#000"/></marker></defs>`;
+  const line=(xa,ya,xb,yb,w)=>`<line x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="#000" stroke-width="${w||2.6}"/>`;
+  const dot=(x,y)=>`<circle cx="${x}" cy="${y}" r="4" fill="#000"/>`;
+  const lab=(x,y,str,anchor,size)=>`<text x="${x}" y="${y}" text-anchor="${anchor||'middle'}" font-family="${SERIF}" font-style="italic" font-size="${size||17}">${str}</text>`;
+  const title=e=>`<title>${e.t}${sub(e.k)} = ${fmt(e.v,4)} ${e.t==='R'?'Ω':'H'}</title>`;
+  // Horizontal zigzag resistor between xa and xb on y (notebook resistor_h).
+  const resistorH=(xa,xb,y)=>{
+    const w=Math.min(48,(xb-xa)*0.58), cx=(xa+xb)/2, amp=9;
+    const pts=[[cx-w/2,y]];
+    for(let i=1;i<7;i++) pts.push([cx-w/2+w*i/7, y+(i%2? -amp: amp)]);
+    pts.push([cx+w/2,y]);
+    return line(xa,y,cx-w/2,y)+`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#000" stroke-width="2.6"/>`+line(cx+w/2,y,xb,y);
+  };
+  // Vertical zigzag resistor between ya (top) and yb (bottom) on x.
+  const resistorV=(x,ya,yb)=>{
+    const h=Math.min(46,(yb-ya)*0.66), cy=(ya+yb)/2, amp=9;
+    const pts=[[x,cy-h/2]];
+    for(let i=1;i<7;i++) pts.push([x+(i%2? amp: -amp), cy-h/2+h*i/7]);
+    pts.push([x,cy+h/2]);
+    return line(x,ya,x,cy-h/2)+`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#000" stroke-width="2.6"/>`+line(x,cy+h/2,x,yb);
+  };
+  // Horizontal coil: three upward semicircles (notebook coil_h).
+  const coilH=(xa,xb,y)=>{
+    const w=Math.min(54,(xb-xa)*0.62), cx=(xa+xb)/2, r=w/6;
+    let d=`M ${cx-w/2} ${y}`;
+    for(let i=0;i<3;i++) d+=` a ${r} ${r} 0 0 1 ${2*r} 0`;
+    return line(xa,y,cx-w/2,y)+`<path d="${d}" fill="none" stroke="#000" stroke-width="2.6"/>`+line(cx+w/2,y,xb,y);
+  };
+  // Vertical coil: three rightward semicircles (notebook coil_v).
+  const coilV=(x,ya,yb)=>{
+    const h=Math.min(54,(yb-ya)*0.72), cy=(ya+yb)/2, r=h/6;
+    let d=`M ${x} ${cy-h/2}`;
+    for(let i=0;i<3;i++) d+=` a ${r} ${r} 0 0 1 0 ${2*r}`;
+    return line(x,ya,x,cy-h/2)+`<path d="${d}" fill="none" stroke="#000" stroke-width="2.6"/>`+line(x,cy+h/2,x,yb);
+  };
+  const currentSeries=(xa,k)=>{
+    const cx=xa+dx/2, ay=yTop+24;
+    return `<line x1="${cx-17}" y1="${ay}" x2="${cx+15}" y2="${ay}" stroke="#000" stroke-width="1.8" marker-end="url(#lcArr)"/>`
+      +lab(cx,ay+19,'I'+sub(k),'middle',15);
+  };
+  const currentShunt=(x,k)=>{
+    const ax=x-19;
+    return `<line x1="${ax}" y1="${yTop+36}" x2="${ax}" y2="${yBot-38}" stroke="#000" stroke-width="1.8" marker-end="url(#lcArr)"/>`
+      +lab(ax-5,yMid+5,'I'+sub(k),'end',15);
+  };
+  // Rails and input source (notebook: bottom rail to x_end, top rail to
+  // the first node; series elements carry the top rail onward).
+  s+=line(xSrc,yBot,xEnd,yBot);
+  s+=line(xSrc,yTop,x0,yTop);
+  const rSrc=25;
+  s+=line(xSrc,yTop,xSrc,yMid-rSrc)+line(xSrc,yMid+rSrc,xSrc,yBot);
+  s+=`<circle cx="${xSrc}" cy="${yMid}" r="${rSrc}" fill="#fff" stroke="#000" stroke-width="2.6"/>`;
+  if(form==='type1e'){
+    s+=`<line x1="${xSrc}" y1="${yMid+14}" x2="${xSrc}" y2="${yMid-16}" stroke="#000" stroke-width="2.2" marker-end="url(#lcArr)"/>`;
+    s+=lab(xSrc-rSrc-9,yMid+7,'I','end',21);
+  } else {
+    s+=lab(xSrc,yMid-4,'+','middle',17)+lab(xSrc,yMid+17,'−','middle',17);
+    s+=lab(xSrc-rSrc-9,yMid+7,'V','end',21);
   }
+  let x=x0;
+  elems.forEach((e,idx)=>{
+    if(isSeries(e)){
+      const cx=x+dx/2;
+      s+='<g>'+title(e);
+      if(form==='type1h'){
+        s+=coilH(x,x+dx,yTop);
+        s+=lab(cx,yTop-16,'sL'+sub(e.k));
+      } else if(form==='type1e'){
+        const yBy=yTop-62, xb1=x+19, xb2=x+dx-19;
+        s+=resistorH(x,x+dx,yTop);
+        s+=lab(cx,yTop+62,'R'+sub(e.k));
+        s+=line(xb1,yTop,xb1,yBy)+line(xb2,yTop,xb2,yBy)+coilH(xb1,xb2,yBy)+dot(xb1,yTop)+dot(xb2,yTop);
+        s+=lab(cx,yBy-17,'−sR'+sub(e.k)+'/s₀','middle',16);
+      } else {
+        s+=resistorH(x,x+dx,yTop);
+        s+=lab(cx,yTop-16,'R'+sub(e.k));
+      }
+      s+='</g>'+currentSeries(x,e.k);
+      x+=dx;
+      if(idx===elems.length-1){
+        // Termination short (notebook: final series stage closes with a line).
+        s+=line(x,yTop,x,yBot)+dot(x,yTop)+dot(x,yBot);
+      }
+    } else {
+      s+='<g>'+title(e);
+      if(form==='type2'){
+        s+=coilV(x,yTop,yMid);
+        s+=lab(x+17,(yTop+yMid)/2+6,'sL'+sub(e.k),'start');
+        s+=resistorV(x,yMid,yBot);
+        s+=lab(x+17,(yMid+yBot)/2+6,'−s₀L'+sub(e.k),'start');
+      } else if(form==='type1h'){
+        s+=resistorV(x,yTop,yMid);
+        s+=lab(x+17,(yTop+yMid)/2+6,'R'+sub(e.k),'start');
+        s+=coilV(x,yMid,yBot);
+        s+=lab(x+17,(yMid+yBot)/2+6,'−sR'+sub(e.k)+'/s₀','start',16);
+      } else {
+        s+=coilV(x,yTop,yBot);
+        s+=lab(x+17,yMid+6,(form==='type1e'?'sL':'L')+sub(e.k),'start');
+      }
+      s+='</g>'+dot(x,yTop)+dot(x,yBot)+currentShunt(x,e.k);
+    }
+  });
   s+='</svg>';
   const el=$(target); if(el) el.innerHTML=s;
 }
