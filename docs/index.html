@@ -27,12 +27,15 @@
   .card h2 .sub{font-size:12px;color:var(--mut);font-weight:400;margin-left:8px}
   canvas{width:100%;max-width:740px;height:auto;display:block;margin:0 auto}
   #ladderSvg,#femCircuitSvg{max-width:740px;margin:0 auto}
-  #ladderCF{overflow-x:auto;max-width:100%;padding:10px 4px 4px;text-align:center}
+  #ladderCF{overflow:hidden;max-width:100%;padding:10px 4px 4px;text-align:center}
   #ladderCF .cfTitle{font-weight:600;text-align:left;margin-bottom:2px}
-  #ladderCF .cfBody{white-space:nowrap;line-height:1.5}
-  .frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;margin:0 .12em}
-  .frac>.num{border-bottom:1.5px solid currentColor;padding:0 .35em}
-  .frac>.den{padding:0 .35em}
+  /* The continued fraction is scaled down to fit the card width
+     (fitContinuedFraction below); it never scrolls sideways. */
+  #ladderCF .cfBody{white-space:nowrap;line-height:1.5;text-align:left;overflow:hidden}
+  #ladderCF .cfFit{display:inline-block;white-space:nowrap;transform-origin:top left}
+  .frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;margin:0 .06em}
+  .frac>.num{border-bottom:1.5px solid currentColor;padding:0 .18em}
+  .frac>.den{padding:0 .18em}
   #modelSketch{width:248px;max-width:82vw}
   #modelSketch svg{width:100%;height:auto;display:block}
   table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
@@ -89,6 +92,15 @@ html{scroll-behavior:smooth}
   #floatCtl.collapsed #floatCtlBody{display:none}
   #floatCtl.collapsed #floatCtlHead{border-bottom:none;margin-bottom:0}
   @media(max-width:640px){#floatCtl{width:208px;right:8px;bottom:8px}}
+  /* f0 up/down steps by a decade (x10 / /10), not by 1 */
+  #ladderF0{-moz-appearance:textfield;appearance:textfield}
+  #ladderF0::-webkit-outer-spin-button,#ladderF0::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .f0Step{display:flex;flex-direction:column;flex:none}
+  .f0Step button{width:24px;height:16px;padding:0;font-size:9px;line-height:1;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .f0Step button:first-child{border-radius:6px 6px 0 0;border-bottom:none}
+  .f0Step button:last-child{border-radius:0 0 6px 6px}
+  .f0Step button:hover:not(:disabled){background:#eef3fb}
+  .f0Step button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -177,7 +189,7 @@ html{scroll-behavior:smooth}
           </select>
         </div>
         <div class="ctl"><label data-i18n="ladderF0">展開点 f0（s0=2πf0）</label>
-          <div class="rowflex"><input type="number" id="ladderF0" min="0" step="any" value="100000" style="width:110px" disabled><span class="val">Hz</span></div>
+          <div class="rowflex"><input type="number" id="ladderF0" min="0" step="any" value="100000" style="width:110px" disabled title="上下ボタン／上下キーで一桁ずつ（×10／÷10）増減"><span class="f0Step"><button type="button" id="ladderF0Up" title="f0 を10倍" aria-label="f0 を10倍" disabled>▲</button><button type="button" id="ladderF0Down" title="f0 を1/10" aria-label="f0 を1/10" disabled>▼</button></span><span class="val">Hz</span></div>
         </div>
         <div class="ctl"><label data-i18n="nmax">素子数 N</label>
           <div class="rowflex"><select id="nmaxSlider"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option></select><span class="val" id="nmaxVal"></span></div>
@@ -254,7 +266,7 @@ html{scroll-behavior:smooth}
         <p style="margin:6px 0"><button class="qaSendBtn" data-panel="profiles" style="padding:6px 14px;cursor:pointer"><span data-i18n="qaSend">メールで質問を送る</span></button> <span class="note" data-i18n="qaNote">質問と回答はこの Q&A に公開されます。回答は Muse（AI）が作成し、通常は30分〜1時間ほどで反映されます。</span></p>
       </div>
       <canvas id="profCanvas" width="920" height="900"></canvas>
-      <p class="note"><span style="color:var(--red)" data-i18n="redE">赤: E</span>　<span style="color:var(--blue)" data-i18n="blueH">青: H</span>　<span id="profilesNoteEl" data-i18n="profilesNote">段が進むほど表面近くに集中します。</span></p>
+      <p class="note"><span style="color:var(--red)" data-i18n="redE">赤: E</span>　<span style="color:var(--blue)" data-i18n="blueH">青: H</span>　<span data-i18n="shadeOrder">色の濃さ＝段の順（濃いほど後段）</span>　<span id="profilesNoteEl" data-i18n="profilesNote">段が進むほど表面近くに集中します。</span></p>
     </div>
     </div>
   </div>
@@ -1418,10 +1430,41 @@ function drawModelSketch(mk,n,m){
 }
 
 
+// Scale the continued fraction (.cfFit inside .cfBody) down so the
+// whole expression fits the card width, centred, with the body
+// height shrunk to match.  Never scales up, never scrolls sideways.
+function fitContinuedFraction(){
+  const box=$('ladderCF');
+  if(!box) return;
+  const body=box.querySelector('.cfBody'), inner=box.querySelector('.cfFit');
+  if(!body||!inner) return;
+  inner.style.transform='none';
+  body.style.height='';
+  const avail=body.clientWidth;
+  const w=Math.max(inner.offsetWidth,inner.scrollWidth);
+  const h=inner.offsetHeight;
+  if(!avail||!w||!h) return;
+  const scale=Math.min(1,avail/w);
+  inner.style.transform='translateX('+((avail-w*scale)/2)+'px) scale('+scale+')';
+  body.style.height=(h*scale)+'px';
+}
+window.addEventListener('resize',fitContinuedFraction);
+window.addEventListener('orientationchange',fitContinuedFraction);
+if(window.ResizeObserver){
+  let lastCfWidth=0;
+  new ResizeObserver(entries=>{
+    const w=entries[0].contentRect.width;
+    if(Math.abs(w-lastCfWidth)<0.5) return;
+    lastCfWidth=w;
+    fitContinuedFraction();
+  }).observe($('ladderCF'));
+}
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitContinuedFraction);
+
 // Continued-fraction display of Z(s) for the ladder above, following
 // CLN.displayZ() in the notebooks (see inside).
 function drawContinuedFraction(R,L,params,nmax,form,lf0){
-  // Mirrors CLN.displayZ() in the notebooks: title, kappa list (4g),
+  // Mirrors CLN.displayZ() in the notebooks: title,
   // R_c = 1/(a sigma), L_c = a mu (6g) and s_0 (6g, rad/s), then
   // Z_CLN(s) as a continued fraction in kappa = R/R_c = L_c/L.
   // Coefficients: ordinary kappa is an integer, Type 1 kappa has
@@ -1527,14 +1570,14 @@ function drawContinuedFraction(R,L,params,nmax,form,lf0){
     : n.a.kind==='term' ? n.a.e.inv
     : frac('1',render(n.a));
   const title=LANG==='en'?'Impedance Z<sub>CLN</sub>(s)':'インピーダンス Z<sub>CLN</sub>(s)';
-  const kappaHtml=elems.map(e=>'<span style="display:inline-block;min-width:44%">κ<sub>'+e.k+'</sub> = '+fmtG(e.kap,4)+'</span>').join('');
   let repl=RcS+' = 1/(aσ) = '+fmtG(Rc,6)+',&ensp;'+LcS+' = aμ = '+fmtG(Lc,6);
   if(form!=='ordinary') repl+='<br>'+s0S+' = '+fmtG(2*Math.PI*lf0,6)+' rad/s（f<sub>0</sub> = '+fmtG(lf0,6)+' Hz）';
   const fs=Math.max(11,17-(nmax+1)*0.35);
+  // No kappa list here: it duplicates the element-value table.
   $('ladderCF').innerHTML='<div class="cfTitle">'+title+'</div>'
-    +'<div style="text-align:left;font-size:14px;line-height:1.7">'+kappaHtml+'</div>'
     +'<p class="note" style="text-align:left;margin:4px 0"><b>'+(LANG==='en'?'Substitutions':'【適用する置き換えの式】')+'</b><br>'+repl+'</p>'
-    +'<div class="cfBody" style="font-size:'+fs+'px">Z<sub>CLN</sub>(s) = '+render(Z)+'</div>';
+    +'<div class="cfBody" style="font-size:'+fs+'px"><span class="cfFit">Z<sub>CLN</sub>(s) = '+render(Z)+'</span></div>';
+  fitContinuedFraction();
 }
 function drawTable(R,L,params,nmax,form){
   const {a,sigma,mu}=params;
@@ -1783,7 +1826,8 @@ function drawProfiles(mk,E,H){
   const cv=$('profCanvas'), ctx=setupCanvas(cv);
   const shade=(base,i,n)=>{ const tt=n<=1?0:i/(n-1); return mixColor(base, 0.35+0.65*tt); };
   const shadeText=(base,i,n)=>{ const tt=n<=1?0:i/(n-1); return mixColor(base, 0.66+0.34*tt); };
-  const xiName=(mk==='planeE'||mk==='planeH')?'ξ = x/a':'ξ = r/a';
+  const xiName=(LANG==='en'?'Dimensionless Coordinate ':'無次元座標 ')
+    +((mk==='planeE'||mk==='planeH')?'ξ = x/a':'ξ = r/a');
   function panel(yTop,title,ylabel,series){
     // series: [{label, color, textColor, dash, pts:[[xi,v],...], endV}]
     const x0=78,y0=yTop+34,w=700,h=330;
@@ -1828,11 +1872,7 @@ function drawProfiles(mk,E,H){
   });
   panel(6,t('profETitle'),'Eₙ',eSeries);
   panel(452,t('profHTitle'),'Hₙ',hSeries);
-  // 色の濃さ＝段の順 の注記 (右上)
-  ctx.fillStyle='rgba(255,255,255,0.92)'; ctx.strokeStyle='#c6cfdd'; ctx.lineWidth=1.2;
-  ctx.beginPath(); ctx.rect(492,48,286,34); ctx.fill(); ctx.stroke();
-  ctx.fillStyle='#111418'; ctx.font='15px sans-serif';
-  ctx.fillText(t('shadeOrder'),504,70);
+  // 色の濃さ＝段の順 の注記は図の下 (profilesNote の行) に出す
 }
 function mixColor(hex,t){
   const n=parseInt(hex.slice(1),16), r=(n>>16)&255,g=(n>>8)&255,b=n&255;
@@ -2527,6 +2567,7 @@ function update(){
   const lf0in=parseFloat($('ladderF0').value);
   const lf0=(isFinite(lf0in)&&lf0in>0)?lf0in:1e5;
   $('ladderF0').disabled=(ltype==='ordinary');
+  $('ladderF0Up').disabled=$('ladderF0Down').disabled=(ltype==='ordinary');
   let lR=R,lL=L,lform='ordinary',lE=E,lH=H;
   if(ltype!=='ordinary'){
     const lr=buildCLNS0(mk,n,params,2*Math.PI*lf0,ltype,nmax);
@@ -2565,6 +2606,24 @@ function updateArrows(){
   drawFormulas(mk,n,m,E,H,+$('eStage').value,+$('hStage').value);
 }
 ['model','nval','mval','nmaxSlider','ladderType','ladderF0'].forEach(id=>$(id).addEventListener('input',update));
+// f0 up/down (buttons and ArrowUp/ArrowDown) steps by one decade:
+// x10 up, /10 down.  Typing any value by hand still works as before.
+function stepLadderF0(dir){
+  const el=$('ladderF0');
+  if(el.disabled) return;
+  let v=parseFloat(el.value);
+  if(!isFinite(v)||v<=0) v=1e5;
+  v=dir>0?v*10:v/10;
+  if(!isFinite(v)||v<=0) return;
+  el.value=String(Number(v.toPrecision(12)));
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+}
+$('ladderF0Up').addEventListener('click',()=>stepLadderF0(1));
+$('ladderF0Down').addEventListener('click',()=>stepLadderF0(-1));
+$('ladderF0').addEventListener('keydown',e=>{
+  if(e.key==='ArrowUp'){ e.preventDefault(); stepLadderF0(1); }
+  else if(e.key==='ArrowDown'){ e.preventDefault(); stepLadderF0(-1); }
+});
 $('nmaxSlider').addEventListener('change',update);
 // a / sigma / mu: numeric inputs synced with sliders and presets
 $('aSlider').addEventListener('input',()=>{ $('aNum').value=Math.pow(10,parseFloat($('aSlider').value)).toPrecision(3); update(); });
