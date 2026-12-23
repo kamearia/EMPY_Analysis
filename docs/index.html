@@ -29,13 +29,14 @@
   #ladderSvg,#femCircuitSvg{max-width:740px;margin:0 auto}
   #ladderCF{overflow:hidden;max-width:100%;padding:10px 4px 4px;text-align:center}
   #ladderCF .cfTitle{font-weight:600;text-align:left;margin-bottom:2px}
-  /* The continued fraction is scaled down to fit the card width
-     (fitContinuedFraction below); it never scrolls sideways. */
-  #ladderCF .cfBody{white-space:nowrap;line-height:1.5;text-align:left;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-  #ladderCF .cfFit{display:inline-block;white-space:nowrap;transform-origin:top left}
-  .frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;margin:0 .06em}
-  .frac>.num{border-bottom:1.5px solid currentColor;padding:0 .18em}
-  .frac>.den{padding:0 .18em}
+  /* The continued fraction is drawn as SVG with a viewBox, so it
+     always fits the card width exactly.  HTML text with a CSS
+     transform scale kept overflowing on Android phones, where
+     text autosizing / font scaling inflates the glyphs after
+     measurement; SVG user units are immune to that. */
+  #ladderCF .cfSvg{display:block;width:100%;height:auto;margin:0 auto;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  #ladderCF .cfSvg text{fill:var(--ink)}
+  #ladderCF .cfSvg line{stroke:var(--ink);stroke-width:1.4}
   #modelSketch{width:248px;max-width:82vw}
   #modelSketch svg{width:100%;height:auto;display:block}
   table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
@@ -1430,60 +1431,12 @@ function drawModelSketch(mk,n,m){
 }
 
 
-// Scale the continued fraction (.cfFit inside .cfBody) down so the
-// whole expression fits the card width, centred, with the body
-// height shrunk to match.  Never scales up, never scrolls sideways.
-function fitContinuedFraction(){
-  const box=$('ladderCF');
-  if(!box) return;
-  const body=box.querySelector('.cfBody'), inner=box.querySelector('.cfFit');
-  if(!body||!inner) return;
-  inner.style.transform='none';
-  body.style.height='';
-  const avail=body.clientWidth-2;
-  const w=Math.max(inner.offsetWidth,inner.scrollWidth);
-  const h=inner.offsetHeight;
-  if(!avail||!w||!h) return;
-  let scale=Math.min(1,avail/w);
-  // Apply, then measure the actually rendered extent (fraction bars
-  // included) and shrink further if it still sticks out.  This
-  // self-corrects when the phone browser inflates the text after
-  // the first measurement (Android text autosizing / font scale),
-  // which previously left the fraction clipped on real devices
-  // even though offsetWidth said it fitted.
-  for(let i=0;i<4;i++){
-    inner.style.transform='translateX('+((avail-w*scale)/2)+'px) scale('+scale+')';
-    const br=body.getBoundingClientRect();
-    let minL=Infinity,maxR=-Infinity;
-    inner.querySelectorAll('*').forEach(el=>{
-      const r=el.getBoundingClientRect();
-      if(r.width){minL=Math.min(minL,r.left);maxR=Math.max(maxR,r.right);}
-    });
-    const ir=inner.getBoundingClientRect();
-    minL=Math.min(minL,ir.left); maxR=Math.max(maxR,ir.right);
-    const extent=maxR-minL;
-    if(!(extent>avail+0.5)) break;
-    scale*=avail/extent;
-  }
-  body.style.height=(h*scale+2)+'px';
-}
-window.addEventListener('resize',fitContinuedFraction);
-window.addEventListener('orientationchange',fitContinuedFraction);
-window.addEventListener('load',fitContinuedFraction);
-if(window.visualViewport) window.visualViewport.addEventListener('resize',fitContinuedFraction);
-if(window.ResizeObserver){
-  let lastCfWidth=0;
-  new ResizeObserver(entries=>{
-    const w=entries[0].contentRect.width;
-    if(Math.abs(w-lastCfWidth)<0.5) return;
-    lastCfWidth=w;
-    fitContinuedFraction();
-  }).observe($('ladderCF'));
-}
-if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitContinuedFraction);
-
 // Continued-fraction display of Z(s) for the ladder above, following
-// CLN.displayZ() in the notebooks (see inside).
+// CLN.displayZ() in the notebooks (see inside).  Rendered as SVG
+// with a viewBox (see the #ladderCF CSS note): the layout below
+// measures text with canvas and places every term and fraction bar
+// at explicit SVG coordinates, so the expression fits the card
+// width on any phone regardless of text autosizing / font scaling.
 function drawContinuedFraction(R,L,params,nmax,form,lf0){
   // Mirrors CLN.displayZ() in the notebooks: title,
   // R_c = 1/(a sigma), L_c = a mu (6g) and s_0 (6g, rad/s), then
@@ -1495,8 +1448,7 @@ function drawContinuedFraction(R,L,params,nmax,form,lf0){
   // kappa/(L_c s) for a shunt L branch and L_c s/kappa for a terminal
   // Type 1 E inductance.
   const Rc=1/(params.a*params.sigma), Lc=params.a*params.mu;
-  const frac=(num,den)=>'<span class="frac"><span class="num">'+num+'</span><span class="den">'+den+'</span></span>';
-  // Python-style .Ng formatting (displayZ kappa list / R_c, L_c, s_0).
+  // Python-style .Ng formatting (displayZ R_c, L_c, s_0 lines).
   const fmtG=(x,g)=>{
     if(x===0) return '0';
     const e=Math.floor(Math.log10(Math.abs(x)));
@@ -1525,6 +1477,20 @@ function drawContinuedFraction(R,L,params,nmax,form,lf0){
   const coefK=k=>form==='ordinary' ? String(Math.round(k))
     : form==='type2' ? fmtFloat(Math.round(k*10)/10,2)
     : fmtFloat(k,3);
+  // Expression tree for the SVG layout.  A txt node is a list of
+  // parts: plain strings, or [string,1] subscript / [string,2]
+  // superscript.  frac is a stacked fraction, row a horizontal
+  // sequence aligned on a common baseline.
+  const sub=s=>[s,1], sup=s=>[s,2];
+  const T=(...parts)=>({kind:'txt',parts});
+  const row=(...items)=>({kind:'row',items});
+  const frac=(num,den)=>({kind:'frac',num,den});
+  // Coefficient string (may carry a <sup> exponent) -> txt parts.
+  const P=s=>{
+    const m=/^(.*)×10<sup>(-?\d+)<\/sup>$/.exec(s);
+    return m?[m[1]+'×10',sup(m[2])]:[s];
+  };
+  const RcN=()=>T('R',sub('c')), LcN=()=>T('L',sub('c')), s0N=()=>T('s',sub('0'));
   const RcS='R<sub>c</sub>', LcS='L<sub>c</sub>', s0S='s<sub>0</sub>';
   // Element terms with their evaluated reciprocal (1/term) rendering.
   const elems=[];
@@ -1533,34 +1499,34 @@ function drawContinuedFraction(R,L,params,nmax,form,lf0){
       const kap=R[k]/Rc, c=coefK(kap);
       let html, inv;
       if(form==='type1e'){
-        html=frac(c+' '+RcS,'1−'+s0S+'/s');
-        inv=frac(fmtFloat(1/kap,3)+'(1−'+s0S+'/s)',RcS);
+        html=frac(row(T(...P(c),' '),RcN()),row(T('1−'),s0N(),T('/s')));
+        inv=frac(row(T(...P(fmtFloat(1/kap,3)),'(1−'),s0N(),T('/s)')),RcN());
       } else if(form==='type1h'){
-        html=c+' '+RcS+'(1−s/'+s0S+')';
-        inv=frac('1',html);
+        html=row(T(...P(c),' '),RcN(),T('(1−s/'),s0N(),T(')'));
+        inv=frac(T('1'),html);
       } else if(form==='type2'){
-        html=c+' '+RcS;
-        inv=frac(fmtFloat(1/kap,2),RcS);
+        html=row(T(...P(c),' '),RcN());
+        inv=frac(T(...P(fmtFloat(1/kap,2))),RcN());
       } else {
-        html=(Math.round(kap)===1?'':c+' ')+RcS;
-        inv=frac('1',html);
+        html=Math.round(kap)===1?RcN():row(T(...P(c),' '),RcN());
+        inv=frac(T('1'),html);
       }
       elems.push({t:'R',k,kap,html,inv});
     } else {
       const kap=Lc/L[k], c=coefK(kap);
       let html, inv;
       if(form==='type1h'){
-        html=fmtFloat(1/kap,3)+' '+LcS+' s';
-        inv=frac('1',html);
+        html=row(T(...P(fmtFloat(1/kap,3)),' '),LcN(),T(' s'));
+        inv=frac(T('1'),html);
       } else if(form==='type2'){
-        html=fmtFloat(1/kap,2)+' '+LcS+'(s−'+s0S+')';
-        inv=frac(c,LcS+'(s−'+s0S+')');
+        html=row(T(...P(fmtFloat(1/kap,2)),' '),LcN(),T('(s−'),s0N(),T(')'));
+        inv=frac(T(...P(c)),row(LcN(),T('(s−'),s0N(),T(')')));
       } else if(form==='type1e'){
-        html=frac(LcS+' s',c);
-        inv=frac(c,LcS+' s');
+        html=frac(row(LcN(),T(' s')),T(...P(c)));
+        inv=frac(T(...P(c)),row(LcN(),T(' s')));
       } else {
-        html=(Math.round(kap)===1?LcS:frac(LcS,c))+' s';
-        inv=frac(Math.round(kap)===1?'1':c,LcS+' s');
+        html=row(Math.round(kap)===1?LcN():frac(LcN(),T(...P(c))),T(' s'));
+        inv=frac(T(Math.round(kap)===1?'1':c),row(LcN(),T(' s')));
       }
       elems.push({t:'L',k,kap,html,inv});
     }
@@ -1586,22 +1552,82 @@ function drawContinuedFraction(R,L,params,nmax,form,lf0){
       Z=Z===null?term(e):inv(add(inv(term(e)),inv(Z)));
     }
   }
-  const render=n=>n.kind==='term' ? n.e.html
-    : n.kind==='add' ? render(n.a)+' + '+render(n.b)
+  const expr=n=>n.kind==='term' ? n.e.html
+    : n.kind==='add' ? row(expr(n.a),T(' + '),expr(n.b))
     : n.a.kind==='term' ? n.a.e.inv
-    : frac('1',render(n.a));
+    : frac(T('1'),expr(n.a));
+  const root=row(T('Z',sub('CLN'),'(s) = '),expr(Z));
+  // SVG layout: measure with canvas (same font stack as the page,
+  // so the fallback font on the phone is the one measured), then
+  // place boxes on a common baseline.  Each box gets w, h and base
+  // (distance from its top to the baseline).
+  const FS=17, FONT='"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif';
+  const ctx=drawContinuedFraction._ctx||
+    (drawContinuedFraction._ctx=document.createElement('canvas').getContext('2d'));
+  const textW=(s,fs)=>{ctx.font=fs+'px '+FONT;return ctx.measureText(s).width;};
+  const layout=n=>{
+    if(n.kind==='txt'){
+      n.w=n.parts.reduce((w,p)=>w+textW(Array.isArray(p)?p[0]:p,
+        Array.isArray(p)?FS*0.72:FS),0);
+      n.h=FS*1.3; n.base=FS*0.98;
+    } else if(n.kind==='frac'){
+      layout(n.num); layout(n.den);
+      const pad=FS*0.2, gap=FS*0.22;
+      n.w=Math.max(n.num.w,n.den.w)+2*pad;
+      n.h=n.num.h+n.den.h+gap;
+      n.base=n.num.h+gap/2+FS*0.34;
+    } else {
+      n.items.forEach(layout);
+      n.w=n.items.reduce((w,c)=>w+c.w,0);
+      n.base=Math.max(...n.items.map(c=>c.base));
+      n.h=n.base+Math.max(...n.items.map(c=>c.h-c.base));
+    }
+    return n;
+  };
+  layout(root);
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const render=(n,x,yTop)=>{
+    if(n.kind==='txt'){
+      let s='',dy=0;
+      for(const p of n.parts){
+        if(Array.isArray(p)){
+          const d=p[1]===1?FS*0.24:-FS*0.58;
+          s+='<tspan dy="'+(d-dy).toFixed(1)+'" font-size="'+(FS*0.72).toFixed(1)+'">'+esc(p[0])+'</tspan>';
+          dy=d;
+        } else {
+          s+='<tspan dy="'+(-dy).toFixed(1)+'">'+esc(p)+'</tspan>';
+          dy=0;
+        }
+      }
+      return '<text x="'+x.toFixed(1)+'" y="'+(yTop+n.base).toFixed(1)+
+        '" font-size="'+FS+'" font-family=\''+FONT+'\'>'+s+'</text>';
+    }
+    if(n.kind==='frac'){
+      const gap=FS*0.22, barY=yTop+n.num.h+gap/2;
+      return render(n.num,x+(n.w-n.num.w)/2,yTop)
+        +'<line x1="'+(x+1).toFixed(1)+'" y1="'+barY.toFixed(1)+
+        '" x2="'+(x+n.w-1).toFixed(1)+'" y2="'+barY.toFixed(1)+'"/>'
+        +render(n.den,x+(n.w-n.den.w)/2,yTop+n.num.h+gap);
+    }
+    let s='',cx=x;
+    for(const c of n.items){s+=render(c,cx,yTop+n.base-c.base);cx+=c.w;}
+    return s;
+  };
+  // Safety margins inside the viewBox: even if a phone inflates
+  // glyphs somewhat, nothing is clipped and nothing can overflow
+  // the card, because the <svg> element itself is width:100%.
+  const vbW=(root.w+FS)*1.14, vbH=(root.h+FS*0.6)*1.06;
+  const svg='<svg class="cfSvg" viewBox="0 0 '+vbW.toFixed(1)+' '+vbH.toFixed(1)+
+    '" style="max-width:'+Math.round(vbW)+'px" role="img" '+
+    'aria-label="Z_CLN(s) continued fraction">'
+    +render(root,(vbW-root.w)/2,(vbH-root.h)/2)+'</svg>';
   const title=LANG==='en'?'Impedance Z<sub>CLN</sub>(s)':'インピーダンス Z<sub>CLN</sub>(s)';
   let repl=RcS+' = 1/(aσ) = '+fmtG(Rc,6)+',&ensp;'+LcS+' = aμ = '+fmtG(Lc,6);
   if(form!=='ordinary') repl+='<br>'+s0S+' = '+fmtG(2*Math.PI*lf0,6)+' rad/s（f<sub>0</sub> = '+fmtG(lf0,6)+' Hz）';
-  const fs=Math.max(11,17-(nmax+1)*0.35);
   // No kappa list here: it duplicates the element-value table.
   $('ladderCF').innerHTML='<div class="cfTitle">'+title+'</div>'
     +'<p class="note" style="text-align:left;margin:4px 0"><b>'+(LANG==='en'?'Substitutions':'【適用する置き換えの式】')+'</b><br>'+repl+'</p>'
-    +'<div class="cfBody" style="font-size:'+fs+'px"><span class="cfFit">Z<sub>CLN</sub>(s) = '+render(Z)+'</span></div>';
-  fitContinuedFraction();
-  // Refit after the browser settles (text autosizing, font load).
-  requestAnimationFrame(fitContinuedFraction);
-  setTimeout(fitContinuedFraction,300);
+    +svg;
 }
 function drawTable(R,L,params,nmax,form){
   const {a,sigma,mu}=params;
