@@ -27,6 +27,12 @@
   .card h2 .sub{font-size:12px;color:var(--mut);font-weight:400;margin-left:8px}
   canvas{width:100%;max-width:740px;height:auto;display:block;margin:0 auto}
   #ladderSvg,#femCircuitSvg{max-width:740px;margin:0 auto}
+  #ladderCF{overflow-x:auto;padding:10px 4px 4px;text-align:center}
+  #ladderCF .cfTitle{font-weight:600;text-align:left;margin-bottom:2px}
+  #ladderCF .cfBody{white-space:nowrap;line-height:1.5}
+  .frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;margin:0 .12em}
+  .frac>.num{border-bottom:1.5px solid currentColor;padding:0 .35em}
+  .frac>.den{padding:0 .35em}
   #modelSketch{width:248px;max-width:82vw}
   #modelSketch svg{width:100%;height:auto;display:block}
   table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
@@ -179,6 +185,7 @@ html{scroll-behavior:smooth}
         </div>
       </div>
       <div id="ladderSvg"></div>
+      <div id="ladderCF"></div>
       <p class="note"><span id="ladderNoteText">入力インピーダンス Z(s) はこのラダーの連分数で与えられます。素子値は全て正です</span> <span class="badge" id="passBadge">全て正 ✓ passivity</span></p>
     </div>
     <div class="card" id="secElements">
@@ -223,7 +230,7 @@ html{scroll-behavior:smooth}
       <canvas id="zErrCanvas" width="920" height="300"></canvas>
       <p class="note" id="bracketNoteEl" data-i18n="bracketNote">実軸のZ図では、素子数 N と N+1 のラダー近似が厳密解を上下に挟みます（青い帯の幅が誤差の上限です）。誤差図の青線は N+1 の誤差です。</p>
       <p class="note"><span data-i18n="zErrLabel">最大相対誤差（表示範囲）</span>: <span class="err" id="zErr"></span>　<span data-i18n="zNote">軸を切り替えると、実軸 s 上の Z(s) も描けます（FEMデモと同様）。下段は相対誤差です。段数を増やすと誤差が下がります。表皮深さ δ = √(2/(ωμσ)) = √(1/(πfμσ))、周波数軸の破線は δ = a、実軸の破線は γa = 1（γ=√(sμσ)）です。表示範囲は、ラダー近似のずれが見えるまで自動で広がります。</span></p>
-      <h3 style="margin:14px 0 4px"><span data-i18n="solTitle">解析CLN解の径方向分布</span><span class="sub" data-i18n="solSub">表面 E=1 V/m 駆動時の E, H の径方向分布（黒：厳密解、色破線：CLN解）</span></h3>
+      <h3 style="margin:14px 0 4px"><span data-i18n="solTitle">解析CLN解の径方向分布</span><span class="sub" id="solSubEl" data-i18n="solSub">表面 E=1 V/m 駆動時の E, H の径方向分布（黒：厳密解、色破線：CLN解）</span></h3>
       <div class="controls" style="margin:8px 0">
         <div class="ctl"><label data-i18n="solS">s（実軸）</label>
           <span><input type="range" id="solS" min="2" max="8" step="0.1" value="5.8" style="width:140px"> <span id="solSVal"></span></span>
@@ -236,7 +243,7 @@ html{scroll-behavior:smooth}
       <p class="note"><span data-i18n="solErrLabel">最大相対誤差（厳密解の最大値に対する比）</span>: E <span class="err" id="solErrE"></span>、H <span class="err" id="solErrH"></span>　<span data-i18n="solNote">表面 E=1 V/m で駆動した解です（Hモードでは表面 H=1/Z(s) A/m になります）。緑の破線が s の位置で、Z図をクリックすると s がその位置に移ります。s を大きくすると場は表面近くに集中し、同じ N では誤差が増えます。Hn・球モードの H は Hθ（長破線）と Hr（短破線）を描きます。厳密解は黒の実線です。</span></p>
     </div>
     <div class="card" id="secProfiles">
-      <h2><span data-i18n="profiles">固有関数分布</span><button class="qbtn" data-help="profHelp" title="Q&amp;A">?</button><span class="sub" data-i18n-html="profilesSub">E<sub>n</sub>(ξ), H<sub>n</sub>(ξ)（ξ = r/a、各段の最大値で正規化）</span></h2>
+      <h2><span data-i18n="profiles">固有関数分布</span><button class="qbtn" data-help="profHelp" title="Q&amp;A">?</button><span class="sub" id="profilesSubEl" data-i18n-html="profilesSub">E<sub>n</sub>(ξ), H<sub>n</sub>(ξ)（ξ = r/a、各段の最大値で正規化）</span></h2>
       <div id="profHelp" class="helpPanel">
         <p class="q">Q. <span data-i18n="pq1q">段が進むと表面に集中するのはなぜですか？</span></p>
         <p>A. <span data-i18n="byClaude">（Muse の回答）</span> <span data-i18n="pq1a">高次の固有関数は表面近くで大きく、内部で速く減衰します。これは高周波の表皮効果に対応する成分です。各分布は最大値 1 に正規化して描いています。</span></p>
@@ -247,7 +254,7 @@ html{scroll-behavior:smooth}
         <p style="margin:6px 0"><button class="qaSendBtn" data-panel="profiles" style="padding:6px 14px;cursor:pointer"><span data-i18n="qaSend">メールで質問を送る</span></button> <span class="note" data-i18n="qaNote">質問と回答はこの Q&A に公開されます。回答は Muse（AI）が作成し、通常は30分〜1時間ほどで反映されます。</span></p>
       </div>
       <canvas id="profCanvas" width="920" height="560"></canvas>
-      <p class="note"><span style="color:var(--red)" data-i18n="redE">赤: E</span>　<span style="color:var(--blue)" data-i18n="blueH">青: H</span>　<span data-i18n="profilesNote">段が進むほど表面近くに集中します。</span></p>
+      <p class="note"><span style="color:var(--red)" data-i18n="redE">赤: E</span>　<span style="color:var(--blue)" data-i18n="blueH">青: H</span>　<span id="profilesNoteEl" data-i18n="profilesNote">段が進むほど表面近くに集中します。</span></p>
     </div>
     </div>
   </div>
@@ -726,13 +733,14 @@ function vintH2(modelKey,n,params,H){ return params.a*pMoment(Wh(modelKey,n,H,pa
 // moment extraction: at low f0 and N=17 the terminal elements fall to
 // ~1e-35 and double (even double-double) extraction flips their sign,
 // while the notebooks use mpmath at 50 digits for the same reason.
-const DF_DIGITS=170;
+let DF_DIGITS=170; // lowered temporarily for stage-field construction
+const DF_POW10=[1n]; function dfPow10(k){ while(DF_POW10.length<=k) DF_POW10.push(DF_POW10[DF_POW10.length-1]*10n); return DF_POW10[k]; }
 function dfNorm(m,e){
   if(m===0n) return {m:0n,e:0};
   const neg=m<0n; let am=neg?-m:m;
   let digits=am.toString().length;
   if(digits>DF_DIGITS){
-    const shift=digits-DF_DIGITS, div=10n**BigInt(shift);
+    const shift=digits-DF_DIGITS, div=dfPow10(shift);
     let q=am/div; const r=am%div;
     if(2n*r>=div) q+=1n;
     am=q; e+=shift; digits=am.toString().length;
@@ -758,15 +766,15 @@ function dfAdd(x,y){
   if(x.m===0n) return y; if(y.m===0n) return x;
   const d=x.e-y.e;
   if(d>260) return x; if(d<-260) return y;
-  if(d>=0) return dfNorm(x.m*10n**BigInt(d)+y.m,y.e);
-  return dfNorm(x.m+y.m*10n**BigInt(-d),x.e);
+  if(d>=0) return dfNorm(x.m*dfPow10(d)+y.m,y.e);
+  return dfNorm(x.m+y.m*dfPow10(-d),x.e);
 }
 function dfSub(x,y){ return dfAdd(x,dfNeg(y)); }
 function dfMul(x,y){ return dfNorm(x.m*y.m,x.e+y.e); }
 function dfDiv(x,y){
   const shift=DF_DIGITS+10+y.m.toString().length-x.m.toString().length;
-  if(shift>=0) return dfNorm((x.m*10n**BigInt(shift))/y.m,x.e-y.e-shift);
-  return dfNorm(x.m/(y.m*10n**BigInt(-shift)),x.e-y.e-shift);
+  if(shift>=0) return dfNorm((x.m*dfPow10(shift))/y.m,x.e-y.e-shift);
+  return dfNorm(x.m/(y.m*dfPow10(-shift)),x.e-y.e-shift);
 }
 function dfNum(x){ return x.m===0n?0:parseFloat(x.m.toString()+'e'+x.e); }
 
@@ -828,62 +836,233 @@ function type1HElements(modelKey,n,params,s0,nmax){
   return {R,L};
 }
 
-function buildCLNS0(modelKey,n,params,s0,type,nmax){
-  const ga=Math.sqrt(s0*params.mu*params.sigma)*params.a;
-  if(ga>20) return extractS0(modelKey,n,params,s0,type,nmax);
-  const mode=MODELS[modelKey].mode, {sigma}=params;
-  const R={},L={};
-  if(type==='type2'){
+// Stage fields E[k] (R stages), H[k] (L stages), A[k] (L stages) of an s0
+// ladder, surface-normalised (E_k(1)=H_k(1)=1).  When givenR/givenL are
+// supplied (large gamma*a extraction) they are used as the element values
+// instead of the energy integrals.  Type 1 H fields come from the plain
+// stage loop (same field shapes as the moment-field construction; only the
+// element values differ, and those come from type1HElements/extractS0).
+function s0StageFields(modelKey,n,params,s0,form,nmax,givenR,givenL){
+  const {sigma}=params;
+  const E={},H={},A={},R={},L={};
+  if(form==='type2'){
     let Eprev=null,HEprev=null,AHEprev=null,Hprev=null,Aprev=null;
     for(let k=0;k<=nmax;k++){
       if(k%2===0){ // R stage
-        let E,HE,AHE;
+        let Ek,HE,AHE;
         if(k===0){
           const sol=solveAS0(modelKey,n,params,s0,[0],1,null);
-          E=sol.E; HE=sol.H; AHE=sol.A;
+          Ek=sol.E; HE=sol.H; AHE=sol.A;
         } else {
           const Atmp=pScale(Aprev,1/(s0*L[k-1]));
           const sol=solveAS0(modelKey,n,params,s0,curlAH(modelKey,n,params,Atmp),0,null);
-          E=pAdd(sol.E,Eprev);
+          Ek=pAdd(sol.E,Eprev);
           HE=hAdd(modelKey,hSub(modelKey,sol.H,hScale(modelKey,Hprev,1/(s0*L[k-1]))),HEprev);
           AHE=pAdd(pSub(sol.A,Atmp),AHEprev);
         }
-        R[k]=1/(vintE2(modelKey,params,E,sigma)+s0*vintH2(modelKey,n,params,HE));
-        Eprev=E; HEprev=HE; AHEprev=AHE;
+        R[k]=givenR?givenR[k]:1/(vintE2(modelKey,params,Ek,sigma)+s0*vintH2(modelKey,n,params,HE));
+        E[k]=Ek; Eprev=Ek; HEprev=HE; AHEprev=AHE;
       } else { // L stage
-        let H=hScale(modelKey,HEprev,R[k-1]), A=pScale(AHEprev,R[k-1]);
-        if(k>1){ H=hAdd(modelKey,H,Hprev); A=pAdd(A,Aprev); }
-        L[k]=vintH2(modelKey,n,params,H);
-        Hprev=H; Aprev=A;
+        let Hk=hScale(modelKey,HEprev,R[k-1]), Ak=pScale(AHEprev,R[k-1]);
+        if(k>1){ Hk=hAdd(modelKey,Hk,Hprev); Ak=pAdd(Ak,Aprev); }
+        L[k]=givenL?givenL[k]:vintH2(modelKey,n,params,Hk);
+        H[k]=Hk; A[k]=Ak; Hprev=Hk; Aprev=Ak;
       }
     }
-    return {R,L,form:'type2'};
+    return {E,H,A,R,L};
   }
-  if(mode==='E'){ // Type 1 E
-    let EAprev=null,Hprev=null,Eprev=null;
-    for(let k=0;k<=nmax;k++){
-      if(k%2===0){ // L stage
-        let EA,H;
-        if(k===0){
-          const sol=solveAS0(modelKey,n,params,s0,[0],0,1);
-          EA=sol.E; H=sol.H;
+  // Type 1 (E and H): L stages even, R stages odd
+  let EAprev=null,Hprev=null,Eprev=null,Aprev=null;
+  for(let k=0;k<=nmax;k++){
+    if(k%2===0){ // L stage
+      let EA,Hk,Ak;
+      if(k===0){
+        const sol=solveAS0(modelKey,n,params,s0,[0],0,1);
+        EA=sol.E; Hk=sol.H; Ak=sol.A;
+      } else {
+        const sol=solveAS0(modelKey,n,params,s0,pScale(Eprev,sigma*R[k-1]),0,0);
+        EA=pAdd(sol.E,EAprev); Hk=hAdd(modelKey,sol.H,Hprev); Ak=pAdd(sol.A,Aprev);
+      }
+      L[k]=(givenL&&form==='type1e')?givenL[k]:vintH2(modelKey,n,params,Hk)+vintE2(modelKey,params,EA,sigma/s0); // Type 1 H: plain-loop L (field shapes only)
+      H[k]=Hk; A[k]=Ak; EAprev=EA; Hprev=Hk; Aprev=Ak;
+    } else { // R stage
+      let Ek=pScale(EAprev,1/(s0*L[k-1]));
+      if(k>1) Ek=pAdd(Ek,Eprev);
+      // for Type 1 H this R[k] is the plain-loop value, used only as the
+      // source strength of the next L stage; the returned element values
+      // are replaced by the moment-field extraction in buildCLNS0.
+      R[k]=(givenR&&form==='type1e')?givenR[k]:1/vintE2(modelKey,params,Ek,sigma);
+      E[k]=Ek; Eprev=Ek;
+    }
+  }
+  return {E,H,A,R,L};
+}
+
+
+// Stage fields in decimal floating point: at low f0 the accumulated stage
+// fields cancel catastrophically in double (terminal-stage surface values
+// off by ~0.4 at N=17, f0=100), the same reason the notebooks use mpmath
+// at 50 digits.  Coefficients are converted back to double at the end;
+// evaluating them is well conditioned (max |coeff| ~1e4 at N=17).
+function dfPAdd(a,b){ const n=Math.max(a.length,b.length),r=[]; for(let i=0;i<n;i++) r.push(dfAdd(a[i]||dfFromInt(0),b[i]||dfFromInt(0))); return r; }
+function dfPSub(a,b){ return dfPAdd(a,b.map(dfNeg)); }
+function dfPScale(a,c){ return a.map(v=>dfMul(v,c)); }
+function dfPShift(a,k){ return new Array(k).fill(null).map(()=>dfFromInt(0)).concat(a); }
+function dfPDeriv(a){ const r=[]; for(let i=1;i<a.length;i++) r.push(dfMul(a[i],dfFromInt(i))); return r.length?r:[dfFromInt(0)]; }
+function dfPDivXi(a){ return a.slice(1).length?a.slice(1):[dfFromInt(0)]; }
+function dfPSquare(a){ const r=new Array(2*a.length-1).fill(null).map(()=>dfFromInt(0));
+  for(let i=0;i<a.length;i++){ if(a[i].m===0n) continue; for(let j=0;j<a.length;j++) r[i+j]=dfAdd(r[i+j],dfMul(a[i],a[j])); } return r; }
+function dfPMoment(a,w){ let s=dfFromInt(0); for(let i=0;i<a.length;i++) s=dfAdd(s,dfDiv(a[i],dfFromInt(i+w+1))); return s; }
+function dfHFromA(modelKey,n,params,A){
+  const ad=dfFromDouble(params.a), mud=dfFromDouble(params.mu);
+  const inv=dfDiv(dfFromInt(-1),dfMul(ad,mud));
+  if(modelKey==='hn') return {Hr:dfPScale(dfPDivXi(A),dfMul(inv,dfFromInt(n))),Ht:dfPScale(dfPDeriv(A),inv)};
+  if(modelKey==='sph') return {Hr:dfPScale(dfPDivXi(A),dfMul(inv,dfFromInt(n*(n+1)))),
+    Ht:dfPScale(dfPDivXi(dfPAdd(A,dfPShift(dfPDeriv(A),1))),inv)};
+  if(modelKey==='cylH') return dfPScale(dfPDivXi(dfPAdd(A,dfPShift(dfPDeriv(A),1))),inv);
+  return dfPScale(dfPDeriv(A),inv);
+}
+function dfHAdd(modelKey,H1,H2){
+  if(modelKey==='hn'||modelKey==='sph') return {Hr:dfPAdd(H1.Hr,H2.Hr),Ht:dfPAdd(H1.Ht,H2.Ht)};
+  return dfPAdd(H1,H2);
+}
+function dfHSub(modelKey,H1,H2){
+  if(modelKey==='hn'||modelKey==='sph') return {Hr:dfPSub(H1.Hr,H2.Hr),Ht:dfPSub(H1.Ht,H2.Ht)};
+  return dfPSub(H1,H2);
+}
+function dfHScale(modelKey,H,c){
+  if(modelKey==='hn'||modelKey==='sph') return {Hr:dfPScale(H.Hr,c),Ht:dfPScale(H.Ht,c)};
+  return dfPScale(H,c);
+}
+function dfWh(modelKey,n,params,H){
+  const mud=dfFromDouble(params.mu);
+  if(modelKey==='hn') return dfPScale(dfPAdd(dfPSquare(H.Hr),dfPSquare(H.Ht)),mud);
+  if(modelKey==='sph') return dfPScale(dfPAdd(dfPScale(dfPSquare(H.Hr),dfDiv(dfFromInt(1),dfFromInt(n*(n+1)))),dfPSquare(H.Ht)),mud);
+  return dfPScale(dfPSquare(H),mud);
+}
+function dfVintE2(modelKey,params,E,coef){ return dfMul(dfFromDouble(params.a),dfMul(coef,dfPMoment(dfPSquare(E),MODELS[modelKey].w))); }
+function dfVintH2(modelKey,n,params,H){ return dfMul(dfFromDouble(params.a),dfPMoment(dfWh(modelKey,n,params,H),MODELS[modelKey].w)); }
+function dfSolveAS0(modelKey,n,params,s0,J,Es,Hs){
+  const M=MODELS[modelKey], {a,sigma,mu}=params;
+  const [p,q]=M.pq?M.pq(n):[M.p,M.q];
+  const s0d=dfFromDouble(s0), ad=dfFromDouble(a), mud=dfFromDouble(mu);
+  const ga2=dfMul(dfMul(dfMul(s0d,mud),dfFromDouble(sigma)),dfMul(ad,ad));
+  const mua2=dfMul(mud,dfMul(ad,ad));
+  const K=s0K(params,s0), seed=s0Seed(modelKey,n);
+  function series(useSrc,seedVal){
+    const c=new Array(K+1).fill(null).map(()=>dfFromInt(0)); c[seed]=dfFromInt(seedVal);
+    for(let k=0;k<K-1;k++){
+      if(k+2===seed) continue;
+      const den=(k+2)*(k+1)+p*(k+2)+q;
+      if(den===0) continue;
+      let num=dfMul(ga2,c[k]);
+      if(useSrc&&J[k]) num=dfSub(num,dfMul(mua2,J[k]));
+      c[k+2]=dfDiv(num,dfFromInt(den));
+    }
+    return c;
+  }
+  const Ap=series(true,0), Ah=series(false,1);
+  const Hp=dfHFromA(modelKey,n,params,Ap), Hh=dfHFromA(modelKey,n,params,Ah);
+  const surfH=H=>{ const ht=(modelKey==='hn'||modelKey==='sph')?H.Ht:H;
+    return ht.reduce((s,v)=>dfAdd(s,v),dfFromInt(0)); };
+  const sumA=A=>A.reduce((s,v)=>dfAdd(s,v),dfFromInt(0));
+  let C;
+  if(Hs!==null&&Hs!==undefined) C=dfDiv(dfSub(dfFromInt(Hs),surfH(Hp)),surfH(Hh));
+  else C=dfDiv(dfAdd(dfFromInt(Es),dfMul(s0d,sumA(Ap))),dfNeg(dfMul(s0d,sumA(Ah))));
+  const A=dfPAdd(Ap,dfPScale(Ah,C));
+  return {A,E:dfPScale(A,dfNeg(s0d)),H:dfHFromA(modelKey,n,params,A)};
+}
+function dfCurlAH(modelKey,n,params,Aacc){
+  const M=MODELS[modelKey], [p,q]=M.pq?M.pq(n):[M.p,M.q];
+  const den=dfMul(dfMul(dfFromDouble(params.a),dfFromDouble(params.a)),dfFromDouble(params.mu));
+  const r=new Array(Math.max(Aacc.length-2,1)).fill(null).map(()=>dfFromInt(0));
+  for(let m=2;m<Aacc.length;m++) r[m-2]=dfDiv(dfMul(dfFromInt(-(m*(m-1)+p*m+q)),Aacc[m]),den);
+  return r;
+}
+function s0StageFieldsDF(modelKey,n,params,s0,form,nmax){
+  const saved=DF_DIGITS; DF_DIGITS=50;
+  try{
+    const sigmad=dfFromDouble(params.sigma), s0d=dfFromDouble(s0);
+    const E={},H={},A={},R={},L={};
+    if(form==='type2'){
+      let Eprev=null,HEprev=null,AHEprev=null,Hprev=null,Aprev=null;
+      for(let k=0;k<=nmax;k++){
+        if(k%2===0){
+          let Ek,HE,AHE;
+          if(k===0){ const sol=dfSolveAS0(modelKey,n,params,s0,[],1,null); Ek=sol.E; HE=sol.H; AHE=sol.A; }
+          else{
+            const Atmp=dfPScale(Aprev,dfDiv(dfFromInt(1),dfMul(s0d,L[k-1])));
+            const sol=dfSolveAS0(modelKey,n,params,s0,dfCurlAH(modelKey,n,params,Atmp),0,null);
+            Ek=dfPAdd(sol.E,Eprev);
+            HE=dfHAdd(modelKey,dfHSub(modelKey,sol.H,dfHScale(modelKey,Hprev,dfDiv(dfFromInt(1),dfMul(s0d,L[k-1])))),HEprev);
+            AHE=dfPAdd(dfPSub(sol.A,Atmp),AHEprev);
+          }
+          R[k]=dfDiv(dfFromInt(1),dfAdd(dfVintE2(modelKey,params,Ek,sigmad),dfMul(s0d,dfVintH2(modelKey,n,params,HE))));
+          E[k]=Ek; Eprev=Ek; HEprev=HE; AHEprev=AHE;
         } else {
-          const sol=solveAS0(modelKey,n,params,s0,pScale(Eprev,sigma*R[k-1]),0,0);
-          EA=pAdd(sol.E,EAprev); H=hAdd(modelKey,sol.H,Hprev);
+          let Hk=dfHScale(modelKey,HEprev,R[k-1]), Ak=dfPScale(AHEprev,R[k-1]);
+          if(k>1){ Hk=dfHAdd(modelKey,Hk,Hprev); Ak=dfPAdd(Ak,Aprev); }
+          L[k]=dfVintH2(modelKey,n,params,Hk);
+          H[k]=Hk; A[k]=Ak; Hprev=Hk; Aprev=Ak;
         }
-        L[k]=vintH2(modelKey,n,params,H)+vintE2(modelKey,params,EA,sigma/s0);
-        EAprev=EA; Hprev=H;
-      } else { // R stage
-        let E=pScale(EAprev,1/(s0*L[k-1]));
-        if(k>1) E=pAdd(E,Eprev);
-        R[k]=1/vintE2(modelKey,params,E,sigma);
-        Eprev=E;
+      }
+    } else { // Type 1
+      let EAprev=null,Hprev=null,Eprev=null,Aprev=null;
+      for(let k=0;k<=nmax;k++){
+        if(k%2===0){
+          let EA,Hk,Ak;
+          if(k===0){ const sol=dfSolveAS0(modelKey,n,params,s0,[],0,1); EA=sol.E; Hk=sol.H; Ak=sol.A; }
+          else{
+            const sol=dfSolveAS0(modelKey,n,params,s0,dfPScale(Eprev,dfMul(sigmad,R[k-1])),0,0);
+            EA=dfPAdd(sol.E,EAprev); Hk=dfHAdd(modelKey,sol.H,Hprev); Ak=dfPAdd(sol.A,Aprev);
+          }
+          L[k]=dfAdd(dfVintH2(modelKey,n,params,Hk),dfVintE2(modelKey,params,EA,dfDiv(sigmad,s0d)));
+          H[k]=Hk; A[k]=Ak; EAprev=EA; Hprev=Hk; Aprev=Ak;
+        } else {
+          let Ek=dfPScale(EAprev,dfDiv(dfFromInt(1),dfMul(s0d,L[k-1])));
+          if(k>1) Ek=dfPAdd(Ek,Eprev);
+          R[k]=dfDiv(dfFromInt(1),dfVintE2(modelKey,params,Ek,sigmad));
+          E[k]=Ek; Eprev=Ek;
+        }
       }
     }
-    return {R,L,form:'type1e'};
+    const convP=p=>p.map(dfNum);
+    const convH=h=>(modelKey==='hn'||modelKey==='sph')?{Hr:convP(h.Hr),Ht:convP(h.Ht)}:convP(h);
+    const out={E:{},H:{},A:{},R:{},L:{}};
+    for(const k in E) out.E[k]=convP(E[k]);
+    for(const k in H) out.H[k]=convH(H[k]);
+    for(const k in A) out.A[k]=convP(A[k]);
+    for(const k in R) out.R[k]=dfNum(R[k]);
+    for(const k in L) out.L[k]=dfNum(L[k]);
+    return out;
+  } finally { DF_DIGITS=saved; }
+}
+
+const buildCLNS0Cache=new Map();
+function buildCLNS0(modelKey,n,params,s0,type,nmax){
+  const key=[modelKey,n,params.a,params.sigma,params.mu,s0,type,nmax].join('|');
+  if(buildCLNS0Cache.has(key)) return buildCLNS0Cache.get(key);
+  const r=buildCLNS0Uncached(modelKey,n,params,s0,type,nmax);
+  if(buildCLNS0Cache.size>64) buildCLNS0Cache.clear();
+  buildCLNS0Cache.set(key,r);
+  return r;
+}
+function buildCLNS0Uncached(modelKey,n,params,s0,type,nmax){
+  const ga=Math.sqrt(s0*params.mu*params.sigma)*params.a;
+  const mode=MODELS[modelKey].mode;
+  const form=type==='type2'?'type2':(mode==='E'?'type1e':'type1h');
+  if(ga>20){
+    const el=extractS0(modelKey,n,params,s0,type,nmax);
+    const f=s0StageFields(modelKey,n,params,s0,form,nmax,el.R,el.L);
+    return {R:el.R,L:el.L,E:f.E,H:f.H,A:f.A,form};
   }
-  const el=type1HElements(modelKey,n,params,s0,nmax); // Type 1 H
-  return {R:el.R,L:el.L,form:'type1h'};
+  if(form==='type1h'){
+    const el=type1HElements(modelKey,n,params,s0,nmax);
+    const f=s0StageFieldsDF(modelKey,n,params,s0,form,nmax);
+    return {R:el.R,L:el.L,E:f.E,H:f.H,A:f.A,form};
+  }
+  const f=s0StageFieldsDF(modelKey,n,params,s0,form,nmax);
+  return {R:f.R,L:f.L,E:f.E,H:f.H,A:f.A,form};
 }
 
 // Large gamma*a: the xi-series cancels catastrophically (terms ~e^{gamma a}),
@@ -1182,6 +1361,41 @@ function drawModelSketch(mk,n,m){
   el.innerHTML=s;
 }
 
+
+// Continued-fraction display of Z(s) for the ladder above, following the
+// circuit type, expansion point f0 and element count N.  Coefficients are
+// normalised by Rc=1/(a sigma) and Lc=a mu, as in the notebooks' displayZ.
+function drawContinuedFraction(R,L,params,nmax,form,lf0){
+  const Rc=1/(params.a*params.sigma), Lc=params.a*params.mu;
+  const coef=(v,unit)=>fmt(v,3)+' '+unit;
+  const elems=[];
+  for(let k=0;k<=nmax;k++){
+    if(k in R){
+      let z=coef(R[k]/Rc,'R<sub>c</sub>');
+      if(form==='type1e') z='<span class="frac"><span class="num">'+z+'</span><span class="den">1−s<sub>0</sub>/s</span></span>';
+      else if(form==='type1h') z=z+'(1−s/s<sub>0</sub>)';
+      elems.push({series:form!=='type1h',z});
+    } else {
+      let z=coef(L[k]/Lc,'L<sub>c</sub>');
+      z=form==='type2'? z+'(s−s<sub>0</sub>)' : z+'s';
+      elems.push({series:form==='type1h',z});
+    }
+  }
+  const frac=(num,den)=>'<span class="frac"><span class="num">'+num+'</span><span class="den">'+den+'</span></span>';
+  function tail(i){
+    if(i===elems.length-1) return elems[i].z;
+    if(elems[i].series) return elems[i].z+' + '+tail(i+1);
+    return frac('1',frac('1',elems[i].z)+' + '+frac('1',tail(i+1)));
+  }
+  const title=LANG==='en'?'Continued fraction of the impedance Z(s)':'インピーダンス Z(s) の連分数表示';
+  const note=LANG==='en'
+    ? 'N = '+(nmax+1)+(form==='ordinary'?'':' , f0 = '+fmt(lf0,4)+' Hz (s0 = 2πf0)')+' , R<sub>c</sub> = '+fmt(Rc,3)+' Ω, L<sub>c</sub> = '+fmt(Lc,3)+' H'
+    : '素子数 N = '+(nmax+1)+(form==='ordinary'?'':'、f0 = '+fmt(lf0,4)+' Hz（s0 = 2πf0）')+'、R<sub>c</sub> = '+fmt(Rc,3)+' Ω、L<sub>c</sub> = '+fmt(Lc,3)+' H';
+  const fs=Math.max(11,17-(nmax+1)*0.35);
+  $('ladderCF').innerHTML='<div class="cfTitle">'+title+'</div>'
+    +'<div class="cfBody" style="font-size:'+fs+'px">Z(s) = '+tail(0)+'</div>'
+    +'<p class="note" style="text-align:left">'+note+'</p>';
+}
 function drawTable(R,L,params,nmax,form){
   const {a,sigma,mu}=params;
   const fd=window.innerWidth<=640?3:4;
@@ -1501,6 +1715,43 @@ function ladderCurrents(R,L,mode,s){
 // H = sum_k J_k H_k/H_k(1)      (+ I_last H_N/H_N(1) if the ladder ends with R).
 function clnSolProfiles(mk,n,params,N,s,xis){
   const mode=MODELS[mk].mode;
+  if(state&&state.lform&&state.lform!=='ordinary'){
+    // s0 ladder: E is the superposition of the s0 stage fields E_k with
+    // coefficients from the ladder state (series-R voltage drops; for
+    // Type 1 H, (-1)^((k-1)/2) Z(s0) times the shunt-R branch current),
+    // plus the terminal next-stage term when the ladder ends in a shunt.
+    // H then follows from E by Faraday's law, H = curl(-E/s)/mu.
+    const s0=state.ls0, form=state.lform;
+    const ext=buildCLNS0(mk,n,params,s0,state.ltype,N); // stages 0..N
+    let sv=s; if(Math.abs(sv-s0)<=1e-7*s0) sv=s0*(1+1e-7); // branch values singular at s=s0
+    const elems=[];
+    for(let k=0;k<N;k++){
+      if(k in ext.R){ let z; if(form==='type1e') z=ext.R[k]/(1-s0/sv);
+        else if(form==='type1h') z=ext.R[k]*(1-sv/s0); else z=ext.R[k];
+        elems.push({k,t:'R',series:form!=='type1h',z}); }
+      else elems.push({k,t:'L',series:form==='type1h',z:form==='type2'?(sv-s0)*ext.L[k]:sv*ext.L[k]});
+    }
+    let V=elems[elems.length-1].series?0:1, I=elems[elems.length-1].series?1:0;
+    const Vend=V;
+    for(let i=elems.length-1;i>=0;i--){ const e=elems[i];
+      if(e.series){ e.I=I; e.Vdrop=I*e.z; V+=e.Vdrop; }
+      else { e.V=V; e.I=V/e.z; I+=e.I; } }
+    const sc=1/V, Z0=zExact(cplx(s0),mk,n,params).re;
+    let Epoly=[0];
+    for(const e of elems) if(e.t==='R'){
+      const alpha=(form==='type1h'? Math.pow(-1,(e.k-1)/2)*Z0*e.I : e.Vdrop)*sc;
+      Epoly=pAdd(Epoly,pScale(ext.E[e.k],alpha));
+    }
+    if(N in ext.E&&form!=='type1h') Epoly=pAdd(Epoly,pScale(ext.E[N],Vend*sc));
+    const E=xis.map(xi=>pEval(Epoly,xi));
+    const Hv=MODELS[mk].H(pScale(Epoly,-1/s),params.a,params.mu,n);
+    const two=(mk==='hn'||mk==='sph');
+    const Ht=xis.map(xi=>pEval(two?Hv.Ht:Hv,xi));
+    const Hr=two?xis.map(xi=>pEval(Hv.Hr,xi)):xis.map(()=>0);
+    const Es=E[E.length-1];
+    if(Es!==0) for(let i=0;i<E.length;i++){ E[i]/=Es; Ht[i]/=Es; Hr[i]/=Es; }
+    return {E,Ht,Hr,Z:V/I};
+  }
   const ext=buildCLN(mk,n,params,N); // stages 0..N (next stage included)
   const {R,L}=ladderClosed(mk,n,params.a,params.sigma,params.mu,N-1);
   const cur=ladderCurrents(R,L,mode,s);
@@ -1594,6 +1845,9 @@ function drawSolPanel(){
   const xis=Array.from({length:401},(_,i)=>i/400);
   const ex=exactProfiles(mk,n,params,s,xis);
   const cl=clnSolProfiles(mk,n,params,N,s,xis);
+  $('solSubEl').textContent=(!state.lform||state.lform==='ordinary')?t('solSub')
+    :(LANG==='en'?'CLN solution of the s0-expanded ladder (f0 = '+fmt(state.lf0,4)+' Hz), surface E=1 V/m (black: exact, colored dashed: CLN)'
+      :'s0 展開ラダー（f0 = '+fmt(state.lf0,4)+' Hz）のCLN解、表面 E=1 V/m 駆動（黒：厳密解、色破線：CLN解）');
   const two=(mk==='hn'||mk==='sph');
   const relErr=(a,b)=>{ const m=Math.max(...b.map(Math.abs)); let e=0; for(let i=0;i<a.length;i++) e=Math.max(e,Math.abs(a[i]-b[i])); return m>0? e/m:0; };
   const eE=relErr(cl.E,ex.E), eH=Math.max(relErr(cl.Ht,ex.Ht), two?relErr(cl.Hr,ex.Hr):0);
@@ -2121,13 +2375,15 @@ function update(){
   const lf0in=parseFloat($('ladderF0').value);
   const lf0=(isFinite(lf0in)&&lf0in>0)?lf0in:1e5;
   $('ladderF0').disabled=(ltype==='ordinary');
-  let lR=R,lL=L,lform='ordinary';
+  let lR=R,lL=L,lform='ordinary',lE=E,lH=H;
   if(ltype!=='ordinary'){
     const lr=buildCLNS0(mk,n,params,2*Math.PI*lf0,ltype,nmax);
-    lR=lr.R; lL=lr.L; lform=lr.form;
+    lR=lr.R; lL=lr.L; lform=lr.form; lE=lr.E; lH=lr.H;
   }
   state.lform=lform; state.ltype=ltype; state.ls0=ltype==='ordinary'?0:2*Math.PI*lf0; state.lf0=lf0; state.lR=lR; state.lL=lL;
+  state.E=lE; state.H=lH; // stage fields follow circuit type / f0
   drawLadder(lR,lL,MODELS[mk].mode,nmax,lform);
+  drawContinuedFraction(lR,lL,params,nmax,lform,lf0);
   $('ladderSub').textContent=t(lform==='ordinary'?'ladderSub':lform==='type1e'?'ladderSubType1E':lform==='type1h'?'ladderSubType1H':'ladderSubType2');
   $('ladderNoteText').textContent=t(lform==='ordinary'?'ladderNote':'ladderNoteS0');
   $('bracketNoteEl').textContent=t(lform==='ordinary'?'bracketNote':lform==='type1h'?'bracketNoteS0H':'bracketNoteS0');
@@ -2137,11 +2393,17 @@ function update(){
   const lAllPos=Object.values(lR).every(v=>v>0)&&Object.values(lL).every(v=>v>0);
   $('passBadge').textContent=lAllPos?t('allPos'):t('negElem');
   drawZ(mk,n,params,lR,lL,MODELS[mk].mode);
-  drawProfiles(mk,E,H);
+  drawProfiles(mk,lE,lH);
+  $('profilesSubEl').innerHTML=lform==='ordinary'?t('profilesSub')
+    :(LANG==='en'?'Stage fields of the s0 expansion (f0 = '+fmt(lf0,4)+' Hz), each normalised by its maximum'
+      :'s0 展開（f0 = '+fmt(lf0,4)+' Hz）の段場、各段の最大値で正規化');
+  $('profilesNoteEl').textContent=lform==='ordinary'?t('profilesNote')
+    :(LANG==='en'?'Stage fields of the '+(ltype==='type1'?'Type 1':'Type 2')+' ladder above; changing the circuit type or f0 changes these distributions (and the arrow diagrams below).'
+      :'上の '+(ltype==='type1'?'Type 1':'Type 2')+' ラダーの段場です。回路タイプ・f0 を変えるとこの分布（と下の矢印図）が変わります。');
   drawSolPanel();
-  fillStageSelects(E,H,MODELS[mk].mode);
-  drawArrows(mk,n,m,E,H,+$('eStage').value,+$('hStage').value);
-  drawFormulas(mk,n,m,E,H,+$('eStage').value,+$('hStage').value);
+  fillStageSelects(lE,lH,MODELS[mk].mode);
+  drawArrows(mk,n,m,lE,lH,+$('eStage').value,+$('hStage').value);
+  drawFormulas(mk,n,m,lE,lH,+$('eStage').value,+$('hStage').value);
   drawPassStep();
   if(typeof femUpdate==='function'&&femState!==null) femUpdate();
 }
