@@ -1095,7 +1095,13 @@ function drawModelSketch(mk,n,m){
     s+=`<rect x="98" y="18" width="120" height="88" fill="#eef3fb" stroke="${K}" stroke-width="1.8"/>`;
     s+=`<path d="M70,36 L98,18 M190,36 L218,18 M190,124 L218,106 M70,124 L98,106" stroke="${K}" stroke-width="1.8"/>`;
     s+=`<rect x="70" y="36" width="120" height="88" fill="#fff" stroke="${K}" stroke-width="2"/>`;
-    s+=tx(76,24,'a',K,15);
+    // centre plane x=0 (dashed): slab thickness is 2a, a is the half-width
+    s+=`<rect x="84" y="27" width="120" height="88" fill="none" stroke="#9db6d8" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+    s+=tx(206,24,'x=0',K,12);
+    // dimension line along the thickness (depth) direction: total 2a, half a
+    s+=`<path d="M64,32 L92,14 M64,32 l-3,5 M64,32 l5,1 M78,23 l-3,5 M78,23 l5,1 M92,14 l-3,5 M92,14 l5,1" stroke="${K}" stroke-width="1.4" fill="none"/>`;
+    s+=tx(52,20,'2a',K,15);
+    s+=tx(58,48,'a',K,15);
     // axes: x = slab normal (depth), y horizontal, z vertical
     s+=ar(38,150,64,132,K,2)+tx(66,134,'x',K);
     s+=ar(38,150,84,150,K,2)+tx(88,155,'y',K);
