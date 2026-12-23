@@ -1115,7 +1115,8 @@ function drawModelSketch(mk,n,m){
     s+=ar(38,150,38,112,K,2)+tx(28,108,'z',K);
     const vCol=eMode?R:B, hCol=eMode?B:R;
     for(const x of [95,130,165]) s+=ar(x,112,x,52,vCol);
-    for(const y of [66,96]) s+=ar(82,y,178,y,hCol);
+    // E mode: H_y along +y; H mode: E positive direction is -y
+    for(const y of [66,96]) s+=eMode?ar(82,y,178,y,hCol):ar(178,y,82,y,hCol);
     s+=tx(88,142,eMode?'E<tspan dy="3" font-size="10">z</tspan>':'H<tspan dy="3" font-size="10">z</tspan>',vCol);
     s+=tx(148,142,eMode?'H<tspan dy="3" font-size="10">y</tspan>':'E<tspan dy="3" font-size="10">y</tspan>',hCol);
   } else if(mk==='sph'){
@@ -1155,7 +1156,8 @@ function drawModelSketch(mk,n,m){
     } else {
       const eMode=mk==='cylE', vCol=eMode?R:B, aCol=eMode?B:R;
       for(const x of [82,120,158]) s+=ar(x,122,x,62,vCol);
-      for(const y of [78,106]) s+=pa(`M62,${y} Q120,${y+22} 178,${y}`,aCol);
+      // E mode: H_theta along +theta; H mode: E positive direction is -theta
+      for(const y of [78,106]) s+=eMode?pa(`M62,${y} Q120,${y+22} 178,${y}`,aCol):pa(`M178,${y} Q120,${y+22} 62,${y}`,aCol);
       s+=tx(190,66,eMode?'E<tspan dy="3" font-size="10">z</tspan>':'H<tspan dy="3" font-size="10">z</tspan>',vCol,13);
       s+=tx(190,110,eMode?'H<tspan dy="3" font-size="10">θ</tspan>':'E<tspan dy="3" font-size="10">θ</tspan>',aCol,13);
     }
