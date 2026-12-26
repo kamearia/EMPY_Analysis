@@ -2267,9 +2267,9 @@ function camElevAzim(elevDeg,azimDeg){ // matplotlib view_init convention
 }
 function arrow(ctx,x,y,dx,dy,color){
   const L=Math.hypot(dx,dy); if(L<2) return;
-  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=1.8;
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=2.4;
   ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+dx,y+dy); ctx.stroke();
-  const ang=Math.atan2(dy,dx), s=6;
+  const ang=Math.atan2(dy,dx), s=8;
   ctx.beginPath(); ctx.moveTo(x+dx,y+dy);
   ctx.lineTo(x+dx-s*Math.cos(ang-0.42),y+dy-s*Math.sin(ang-0.42));
   ctx.lineTo(x+dx-s*Math.cos(ang+0.42),y+dy-s*Math.sin(ang+0.42));
@@ -2382,7 +2382,7 @@ function drawSphereDisk(ctx,n,mm,eP,hV,eStage,hStage){
   // left: H
   crescentFill(panels[0]); meshFill(panels[0],HM,hmax,BLUES,0.75); frameLines(panels[0]);
   for(let x=-0.85;x<=0.851;x+=0.17) for(let z=-0.85;z<=0.851;z+=0.17){
-    const r=Math.hypot(x,z); if(r<0.06||r>0.93) continue;
+    const r=Math.hypot(x,z); if(r<0.02||r>0.93) continue;
     const th=Math.atan2(Math.abs(x),z);
     const cmf=x>=0?1:Math.pow(-1,mm);
     const a1=pEval(hV.Hr,r)*legendreP(n,mm,th)*cmf;
@@ -2390,7 +2390,7 @@ function drawSphereDisk(ctx,n,mm,eP,hV,eStage,hStage){
     const hr=a1*Math.sin(th)+a2*Math.cos(th);
     const hz=a1*Math.cos(th)-a2*Math.sin(th);
     const hx=hr*(x>0?1:x<0?-1:0);
-    const mg=Math.hypot(hx,hz); if(mg/hmax<0.06) continue;
+    const mg=Math.hypot(hx,hz); if(mg/hmax<0.02) continue;
     const p0=toPx(proj([x,0,z]),panels[0]);
     const p1=toPx(proj([x+hx/mg*0.15,0,z+hz/mg*0.15]),panels[0]);
     arrow(ctx,p0[0],p0[1],p1[0]-p0[0],p1[1]-p0[1],'#08306b');
@@ -2401,10 +2401,10 @@ function drawSphereDisk(ctx,n,mm,eP,hV,eStage,hStage){
   // right: E
   crescentFill(panels[1]); meshFill(panels[1],EM,emax,REDS,0.70); frameLines(panels[1]);
   for(let x=-0.85;x<=0.851;x+=0.17) for(let z=-0.85;z<=0.851;z+=0.17){
-    const r=Math.hypot(x,z); if(r<0.06||r>0.93) continue;
+    const r=Math.hypot(x,z); if(r<0.02||r>0.93) continue;
     const th=Math.atan2(Math.abs(x),z);
     const Ev=pEval(eP,r)*legendreW(n,mm,th)*(x>=0?1:-Math.pow(-1,mm));
-    if(Math.abs(Ev)/emax<0.06) continue;
+    if(Math.abs(Ev)/emax<0.02) continue;
     const p0=toPx(proj([x,0,z]),panels[1]);
     const p1=toPx(proj([x,Ev>0?0.30:-0.30,z]),panels[1]);
     arrow(ctx,p0[0],p0[1],p1[0]-p0[0],p1[1]-p0[1],'#67000d');
@@ -2499,33 +2499,38 @@ function drawCylinder3D(ctx,mk,n,eP,hV,eStage,hStage){
   }
   // unit arrows on a Cartesian grid over the disk
   function diskArrows(pan,kind){
-    for(let x=-0.85;x<=0.851;x+=0.17) for(let y=-0.85;y<=0.851;y+=0.17){
-      const r=Math.hypot(x,y); if(r<0.06||r>0.93) continue;
+    const pts=[];
+    for(let x=-0.85;x<=0.851;x+=0.17) for(let y=-0.85;y<=0.851;y+=0.17) pts.push([x,y]);
+    // near-surface rings: at high f0 the stage field is skin-concentrated and
+    // the Cartesian grid alone leaves almost no visible arrows
+    for(const rr of [0.90,0.96]) for(let k=0;k<24;k++){ const t=2*Math.PI*k/24+0.13; pts.push([rr*Math.cos(t),rr*Math.sin(t)]); }
+    for(const [x,y] of pts){
+      const r=Math.hypot(x,y); if(r<0.02||r>0.93) continue;
       const th=Math.atan2(y,x);
       let p1=null;
       if(kind==='H'){
         if(mk==='hn'){
           const Hr=pEval(hV.Hr,r)*Math.sin(n*th), Ht=pEval(hV.Ht,r)*Math.cos(n*th);
           const Hx=Hr*Math.cos(th)-Ht*Math.sin(th), Hy=Hr*Math.sin(th)+Ht*Math.cos(th);
-          const mg=Math.hypot(Hx,Hy); if(mg/hmax<0.06) continue;
+          const mg=Math.hypot(Hx,Hy); if(mg/hmax<0.02) continue;
           p1=[x+Hx/mg*0.15, y+Hy/mg*0.15, zm];
         } else if(hStage%2===0){ // axial
-          const v=pEval(hV,r)/hmax; if(Math.abs(v)<0.06) continue;
+          const v=pEval(hV,r)/hmax; if(Math.abs(v)<0.02) continue;
           p1=[x,y,zm+(v>0?0.30:-0.30)];
         } else { // azimuthal
-          const v=pEval(hV,r)/hmax; if(Math.abs(v)<0.06) continue;
+          const v=pEval(hV,r)/hmax; if(Math.abs(v)<0.02) continue;
           const s=v>0?1:-1;
           p1=[x-Math.sin(th)*s*0.15, y+Math.cos(th)*s*0.15, zm];
         }
       } else {
         if(mk==='hn'){
-          const v=pEval(eP,r)*Math.cos(n*th)/emax; if(Math.abs(v)<0.06) continue;
+          const v=pEval(eP,r)*Math.cos(n*th)/emax; if(Math.abs(v)<0.02) continue;
           p1=[x,y,zm+(v>0?0.30:-0.30)];
         } else if(eStage%2===0){ // axial
-          const v=pEval(eP,r)/emax; if(Math.abs(v)<0.06) continue;
+          const v=pEval(eP,r)/emax; if(Math.abs(v)<0.02) continue;
           p1=[x,y,zm+(v>0?0.30:-0.30)];
         } else { // azimuthal (H mode: E positive direction is -theta)
-          const v=pEval(eP,r)/emax; if(Math.abs(v)<0.06) continue;
+          const v=pEval(eP,r)/emax; if(Math.abs(v)<0.02) continue;
           const s=(v>0?1:-1)*(mk==='cylH'?-1:1);
           p1=[x-Math.sin(th)*s*0.15, y+Math.cos(th)*s*0.15, zm];
         }
@@ -2589,11 +2594,11 @@ function drawPlane3D(ctx,mk,eP,hV,eStage,hStage){
     for(let x=-0.85;x<=0.851;x+=0.17) for(let z=-0.72;z<=0.721;z+=0.18){
       let p1;
       if(zDir){
-        const v=pEval(g,Math.abs(x))/mx; if(Math.abs(v)<0.06) continue;
+        const v=pEval(g,Math.abs(x))/mx; if(Math.abs(v)<0.02) continue;
         p1=[x,0,z+(v>0?0.15:-0.15)];
       } else {
         if(x===0) continue;
-        const v=pEval(g,Math.abs(x))/mx*(x>0?1:-1)*(sgn||1); if(Math.abs(v)<0.06) continue;
+        const v=pEval(g,Math.abs(x))/mx*(x>0?1:-1)*(sgn||1); if(Math.abs(v)<0.02) continue;
         p1=[x, v>0?0.30:-0.30, z];
       }
       const p0=toPx([x,0,z],pan), q1=toPx(p1,pan);
