@@ -272,14 +272,6 @@ pre.code{background:#f6f8fa;border:1px solid #d8dee4;border-radius:8px;padding:1
       <p class="note" id="bracketNoteEl" data-i18n="bracketNote">実軸のZ図では、素子数 N と N+1 のラダー近似が厳密解を上下に挟みます（青い帯の幅が誤差の上限です）。誤差図の青線は N+1 の誤差です。</p>
       <p class="note"><span data-i18n="zErrLabel">最大相対誤差（表示範囲）</span>: <span class="err" id="zErr"></span>　<span data-i18n="zNote">軸を切り替えると、実軸 s 上の Z(s) も描けます（FEMデモと同様）。下段は相対誤差です。段数を増やすと誤差が下がります。表皮深さ δ = √(2/(ωμσ)) = √(1/(πfμσ))、周波数軸の破線は δ = a、実軸の破線は γa = 1（γ=√(sμσ)）です。表示範囲は、ラダー近似のずれが見えるまで自動で広がります。</span></p>
       <h3 style="margin:14px 0 4px"><span data-i18n="solTitle">解析CLN解の径方向分布</span><span class="sub" id="solSubEl" data-i18n="solSub">表面 E=1 V/m 駆動時の E, H の径方向分布（黒：厳密解、色破線：CLN解）</span></h3>
-      <div class="controls" style="margin:8px 0">
-        <div class="ctl"><label data-i18n="solS">s（実軸）</label>
-          <span><input type="range" id="solS" min="2" max="8" step="0.1" value="5.8" style="width:140px"> <span id="solSVal"></span></span>
-        </div>
-        <div class="ctl"><label data-i18n="solN">素子数 N</label>
-          <span><select id="solN"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option></select></span>
-        </div>
-      </div>
       <canvas id="solCanvas" width="920" height="470"></canvas>
       <p class="note"><span data-i18n="solErrLabel">最大相対誤差（厳密解の最大値に対する比）</span>: E <span class="err" id="solErrE"></span>、H <span class="err" id="solErrH"></span>　<span data-i18n="solNote">表面 E=1 V/m で駆動した解です（Hモードでは表面 H=1/Z(s) A/m になります）。緑の破線が s の位置で、Z図をクリックすると s がその位置に移ります。s を大きくすると場は表面近くに集中し、同じ N では誤差が増えます。Hn・球モードの H は Hθ（長破線）と Hr（短破線）を描きます。厳密解は黒の実線です。</span></p>
     </div>
@@ -1885,7 +1877,7 @@ function drawZ(mk,n,params,R,L,mode){
   const X=x=>x0+w*(Math.log10(x)-lf[0])/(lf[N-1]-lf[0]);
   const marker=realAxis?1/(mu*sigma*a*a):f0; // gamma*a=1 on the real axis, delta=a on the frequency axis
   zGeom={lf0:lf[0],lf1:lf[N-1],x0,w,realAxis};
-  const sMark=Math.pow(10,parseFloat($('solS').value));
+  const sMark=Math.pow(10,parseFloat($('floatS').value));
   const sX=realAxis? sMark : sMark/(2*Math.PI);
   const drawSMarker=(yy0,hh)=>{ if(sX<xs[0]||sX>xs[N-1]) return;
     ctx.strokeStyle='#1a9e4b'; ctx.lineWidth=2.2; ctx.setLineDash([7,4]);
@@ -2268,11 +2260,9 @@ function exactProfiles(mk,n,params,s,xis){
 function drawSolPanel(){
   if(!state||!state.params) return;
   const {mk,n,params}=state;
-  const s=Math.pow(10,parseFloat($('solS').value));
+  const s=Math.pow(10,parseFloat($('floatS').value));
   const N=state.nmax+1;
-  $('solN').value=N;
   $('femN').value=N;
-  $('solSVal').textContent='s = '+fmt(s,3);
   const xis=Array.from({length:401},(_,i)=>i/400);
   const ex=exactProfiles(mk,n,params,s,xis);
   const cl=clnSolProfiles(mk,n,params,N,s,xis);
@@ -2924,12 +2914,12 @@ $('sigmaNum').addEventListener('input',()=>{ const v=parseFloat($('sigmaNum').va
 $('muNum').addEventListener('input',()=>{ const sel=$('sigmaSel'); const sv=parseFloat($('sigmaNum').value), mv=parseFloat($('muNum').value); let found=false; for(const o of sel.options){ if(parseFloat(o.value)===sv && parseFloat(o.dataset.mur)===mv){ sel.value=o.value; found=true; break; } } if(!found) sel.value='custom'; update(); });
 $('eStage').addEventListener('input',updateArrows);
 $('hStage').addEventListener('input',updateArrows);
-// s is one shared value: the floating-panel slider, the analytic-profile
-// slider (solS) and the FEM slider (femS) all show and set the same s.
+// s is one shared value: the floating-panel slider and the FEM slider
+// (femS) show and set the same s; the analytic radial panel follows it.
 function floatSLabel(){ $('floatSVal').textContent='s = '+fmt(Math.pow(10,parseFloat($('floatS').value)),3)+' 1/s'; }
 function applyS(logs){
   logs=Math.max(2,Math.min(8,logs));
-  $('floatS').value=logs; $('solS').value=logs; $('femS').value=logs;
+  $('floatS').value=logs; $('femS').value=logs;
   floatSLabel(); femSLabel();
   if(state&&state.R) drawZ(state.mk,state.n,state.params,state.lR||state.R,state.lL||state.L,MODELS[state.mk].mode);
   drawSolPanel();
@@ -2937,8 +2927,6 @@ function applyS(logs){
 }
 floatSLabel();
 $('floatS').addEventListener('input',()=>applyS(parseFloat($('floatS').value)));
-$('solS').addEventListener('input',()=>applyS(parseFloat($('solS').value)));
-$('solN').addEventListener('input',()=>{ $('nmaxSlider').value=$('solN').value; update(); });
 $('femN').addEventListener('input',()=>{ $('nmaxSlider').value=$('femN').value; update(); });
 // click on the Z / error chart moves s to the clicked position
 function zChartClick(cv){
