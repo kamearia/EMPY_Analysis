@@ -93,7 +93,7 @@ html{scroll-behavior:smooth}
   #zoomCloseBig{position:absolute;right:12px;bottom:12px;z-index:5;font-size:18px;padding:10px 18px;min-height:48px;border-radius:8px;border:1px solid #5a6a82;background:#1c2430;color:#fff;cursor:pointer}
   #zoomView{flex:1;overflow:hidden;position:relative;cursor:grab;touch-action:none}
   #zoomImg{position:absolute;left:0;top:0;background:#fff;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
-  #floatCtl{position:fixed;right:12px;bottom:12px;z-index:900;width:232px;max-width:calc(100vw - 24px);background:rgba(255,255,255,.97);border:1px solid #b9cbe6;border-radius:12px;box-shadow:0 6px 24px rgba(20,35,60,.28);padding:0 12px 10px}
+  #floatCtl{position:fixed;right:12px;bottom:12px;z-index:900;width:340px;max-width:calc(100vw - 24px);background:rgba(255,255,255,.97);border:1px solid #b9cbe6;border-radius:12px;box-shadow:0 6px 24px rgba(20,35,60,.28);padding:0 12px 10px}
   #floatCtlHead{display:flex;align-items:center;gap:6px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;padding:4px 2px;font-size:11px;color:#1f3a5f;border-bottom:1px solid var(--line);margin-bottom:6px}
   #floatCtlHead .floatHint{font-size:11px;font-weight:400;color:var(--mut);white-space:nowrap}
   #floatCtlToggle{width:22px;height:22px;flex:none;margin-left:auto;border-radius:50%;border:1px solid #b9cbe6;background:#fff;color:#1f3a5f;font-size:14px;line-height:1;cursor:pointer;padding:0}
@@ -105,7 +105,7 @@ html{scroll-behavior:smooth}
   #floatCtl.collapsed #floatCtlBody{display:none}
   #floatCtl.collapsed{padding-bottom:4px}
   #floatCtl.collapsed #floatCtlHead{border-bottom:none;margin-bottom:0;padding-bottom:0}
-  @media(max-width:640px){#floatCtl{width:208px;right:8px;bottom:8px}}
+  @media(max-width:640px){#floatCtl{width:min(300px,calc(100vw - 16px));right:8px;bottom:8px}}
   /* f0 up/down steps by a decade (x10 / /10), not by 1 */
   #ladderF0{-moz-appearance:textfield;appearance:textfield}
   #ladderF0::-webkit-outer-spin-button,#ladderF0::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
@@ -3590,6 +3590,7 @@ window.addEventListener('resize',()=>{ const n=window.innerWidth<=640; if(n===la
       panel.style.right='auto'; panel.style.bottom='auto';
     }
     if(saved&&saved.collapsed){ panel.classList.add('collapsed'); toggle.textContent='＋'; }
+    else if(!saved&&window.innerWidth<=640){ panel.classList.add('collapsed'); toggle.textContent='＋'; }
   }catch(e){}
   clampPanel();
   let drag=null;
