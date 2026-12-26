@@ -207,7 +207,7 @@ html{scroll-behavior:smooth}
           <div class="rowflex"><input type="number" id="ladderF0" min="0" step="any" value="100000" style="width:110px" disabled title="上下ボタン／上下キーで一桁ずつ（×10／÷10）増減"><span class="f0Step"><button type="button" id="ladderF0Up" title="f0 を10倍" aria-label="f0 を10倍" disabled>▲</button><button type="button" id="ladderF0Down" title="f0 を1/10" aria-label="f0 を1/10" disabled>▼</button></span><span class="val">Hz</span></div>
         </div>
         <div class="ctl"><label data-i18n="nmax">素子数 N</label>
-          <div class="rowflex"><select id="nmaxSlider"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option></select><span class="val" id="nmaxVal"></span></div>
+          <div class="rowflex"><select id="nmaxSlider"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option></select></div>
         </div>
         <div class="ctl"><label data-i18n="floatS">表示する s（実軸）</label>
           <div class="rowflex"><input type="range" id="floatS" min="2" max="8" step="0.1" value="5.8"><span class="val" id="floatSVal"></span></div>
@@ -266,7 +266,7 @@ html{scroll-behavior:smooth}
           <span><input type="range" id="solS" min="2" max="8" step="0.1" value="5.8" style="width:140px"> <span id="solSVal"></span></span>
         </div>
         <div class="ctl"><label data-i18n="solN">素子数 N</label>
-          <span><select id="solN"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option></select> <span id="solNVal"></span></span>
+          <span><select id="solN"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option></select></span>
         </div>
       </div>
       <canvas id="solCanvas" width="920" height="470"></canvas>
@@ -1323,7 +1323,6 @@ function readControls(){
   const mur=(isFinite(mNum)&&mNum>0)? mNum : 1;
   const Nelem=parseInt($('nmaxSlider').value);
   const nmax=Nelem-1;
-  $('nmaxVal').textContent='N = '+Nelem;
   $('ctlN').style.display=(mk==='hn'||mk==='sph')?'':'none';
   $('ctlM').style.display=(mk==='sph')?'':'none';
   return {mk,n,m,params:{a,sigma,mu:mur*MU0},nmax};
@@ -2206,7 +2205,6 @@ function drawSolPanel(){
   $('solN').value=N;
   $('femN').value=N;
   $('solSVal').textContent='s = '+fmt(s,3);
-  $('solNVal').textContent='N = '+N;
   const xis=Array.from({length:401},(_,i)=>i/400);
   const ex=exactProfiles(mk,n,params,s,xis);
   const cl=clnSolProfiles(mk,n,params,N,s,xis);
