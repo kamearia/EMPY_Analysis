@@ -336,7 +336,7 @@ html{scroll-behavior:smooth}
       </div>
       <div class="ctl"><label data-i18n="solN">素子数 N</label><select id="femN"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option></select></div>
       <div class="ctl"><label data-i18n="femS0">展開点 f0</label>
-        <span class="note" data-i18n="femS0Link">フローティングパネルの回路タイプ・f0 に連動します</span>
+        <span class="note" id="femS0Val"></span>
         <span><span data-i18n="femAxis">軸</span> <select id="femAxis"><option value="real" data-i18n="femAxisReal">実軸</option><option value="freq" data-i18n="femAxisFreq">周波数軸</option></select></span>
         <span><span data-i18n="femS">FEM解の s</span> <input type="range" id="femS" min="2" max="8" step="0.1" value="5.8" style="width:110px"> <span id="femSVal"></span></span>
       </div>
@@ -3207,6 +3207,7 @@ function femUpdate(){
   const s0On=$('ladderType').value!=='ordinary';
   let f0=parseFloat($('ladderF0').value); if(!isFinite(f0)||f0<=0) f0=1e5;
   const s0=2*Math.PI*f0;
+  $('femS0Val').textContent=s0On?(LANG==='en'?'s0 expansion (linked to floating panel), f0 = ':'s0 展開（フローティングパネル連動）、f0 = ')+fmt(f0,3)+' Hz':(LANG==='en'?'ordinary (linked to floating panel)':'通常（フローティングパネル連動）');
   femState.s0=s0On?femS0Ladder(nr,a,sigma,mu,s0,12):null;
   femState.s0val=s0; femState.f0=f0; femState.nmax=nmax;
   // stage selects (E plot / H plot, independent)
