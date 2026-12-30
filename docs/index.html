@@ -3626,7 +3626,6 @@ function femProfileErr(prof,xis,ex){
 function femDrawField(){
   if(!femState) return;
   const cvE=$('femCanvasE'), cvH=$('femCanvasH');
-  cvE.height=330; cvH.height=365;
   const ctx=setupCanvas(cvE), ctxH=setupCanvas(cvH);
   ctx.clearRect(0,0,cvE.width,cvE.height); ctxH.clearRect(0,0,cvH.width,cvH.height);
   const x0=76, w=800, h=290, yE=14, yH=14;
@@ -3802,6 +3801,18 @@ femSLabel();
 document.querySelectorAll('.qbtn[data-help]').forEach(b=>b.addEventListener('click',()=>{ const d=$(b.dataset.help); d.style.display=d.style.display==='block'?'none':'block'; }));
 document.querySelectorAll('.qaSendBtn').forEach(b=>b.addEventListener('click',()=>{ const ta=b.closest('.helpPanel').querySelector('.qaText'); const q=ta.value.trim(); if(!q) return; const subj=t('qaSubj')+'（'+t(b.dataset.panel)+'）'; location.href='mailto:kameari-cln@muse.ai?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(q); }));
 $('femStageE').addEventListener('input',femDrawField);
+// Android Chrome can blank a canvas backing store on a long page with many
+// canvases (memory pressure while scrolling); redraw the FEM field plots
+// whenever they come back into view.
+if(window.IntersectionObserver){
+  let femWasVisible=false;
+  const femObs=new IntersectionObserver(es=>{
+    const vis=es.some(e=>e.isIntersecting);
+    if(vis&&!femWasVisible&&typeof femState!=='undefined'&&femState) femDrawField();
+    femWasVisible=vis;
+  },{threshold:0.05});
+  femObs.observe($('femCanvasE')); femObs.observe($('femCanvasH'));
+}
 $('femStageH').addEventListener('input',femDrawField);
 let lastNarrow=window.innerWidth<=640, rzTimer=null;
 window.addEventListener('resize',()=>{ const n=window.innerWidth<=640; if(n===lastNarrow) return; lastNarrow=n;
